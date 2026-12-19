@@ -1,0 +1,191 @@
+[
+  {
+    "id": "food-protein-shake",
+    "name": "Whey Protein Shake",
+    "description": "Fast-digesting post-lift fuel that restores +15 mascot health.",
+    "category": "food",
+    "price": 30,
+    "health_boost": 15,
+    "visual_key": "protein_shake"
+  },
+  {
+    "id": "food-chicken-bowl",
+    "name": "Grilled Chicken Bowl",
+    "description": "Clean macros with rice and greens. Restores +25 mascot health.",
+    "category": "food",
+    "price": 55,
+    "health_boost": 25,
+    "visual_key": "chicken_bowl"
+  },
+  {
+    "id": "food-creatine-gummies",
+    "name": "Creatine Gummies",
+    "description": "Pocket-sized strength snack that adds +10 mascot health.",
+    "category": "food",
+    "price": 20,
+    "health_boost": 10,
+    "visual_key": "creatine_gummies"
+  },
+  {
+    "id": "food-feast-platter",
+    "name": "PR Feast Platter",
+    "description": "Ultimate bulking meal that restores +45 mascot health.",
+    "category": "food",
+    "price": 95,
+    "health_boost": 45,
+    "visual_key": "feast_platter"
+  },
+  {
+    "id": "shield-vacation-3d",
+    "name": "Vacation Shield (3 Days)",
+    "description": "Freezes mascot schedule decay for 3 full days during travel or deloads.",
+    "category": "shield",
+    "price": 120,
+    "shield_days": 3,
+    "visual_key": "vacation_shield"
+  },
+  {
+    "id": "hat-sweatband",
+    "name": "Neon Sweatband",
+    "description": "Classic electric-lime training headband.",
+    "category": "hat",
+    "slot": "hat",
+    "price": 60,
+    "visual_key": "hat_sweatband"
+  },
+  {
+    "id": "hat-gym-cap",
+    "name": "Backwards Gym Cap",
+    "description": "Lock-in mode for heavy compound days.",
+    "category": "hat",
+    "slot": "hat",
+    "price": 90,
+    "visual_key": "hat_gym_cap"
+  },
+  {
+    "id": "hat-beanie",
+    "name": "Pump Cover Beanie",
+    "description": "Warm-up knit beanie for early morning sessions.",
+    "category": "hat",
+    "slot": "hat",
+    "price": 110,
+    "visual_key": "hat_beanie"
+  },
+  {
+    "id": "hat-viking-helm",
+    "name": "Iron Viking Helm",
+    "description": "Forged for deadlift PR attempts.",
+    "category": "hat",
+    "slot": "hat",
+    "price": 220,
+    "visual_key": "hat_viking_helm"
+  },
+  {
+    "id": "hat-crown",
+    "name": "Consistency Crown",
+    "description": "Gold crown reserved for streak legends.",
+    "category": "hat",
+    "slot": "hat",
+    "price": 350,
+    "visual_key": "hat_crown"
+  },
+  {
+    "id": "glasses-sport-shades",
+    "name": "Velocity Sport Shades",
+    "description": "Wraparound sunglasses with lime tint.",
+    "category": "glasses",
+    "slot": "glasses",
+    "price": 80,
+    "visual_key": "glasses_sport"
+  },
+  {
+    "id": "glasses-focus-specs",
+    "name": "Progressive Overload Specs",
+    "description": "Sharp frames for tracking every 2.5kg jump.",
+    "category": "glasses",
+    "slot": "glasses",
+    "price": 95,
+    "visual_key": "glasses_specs"
+  },
+  {
+    "id": "glasses-cyber-visor",
+    "name": "Cyber Gym Visor",
+    "description": "HUD-inspired cyan visor for peak focus.",
+    "category": "glasses",
+    "slot": "glasses",
+    "price": 180,
+    "visual_key": "glasses_visor"
+  },
+  {
+    "id": "handheld-dumbbell",
+    "name": "Hex Dumbbell",
+    "description": "Reliable rubber-coated iron companion.",
+    "category": "handheld",
+    "slot": "handheld",
+    "price": 75,
+    "visual_key": "handheld_dumbbell"
+  },
+  {
+    "id": "handheld-shaker",
+    "name": "Strent Shaker Bottle",
+    "description": "Hydration and intra-workout mix on tap.",
+    "category": "handheld",
+    "slot": "handheld",
+    "price": 65,
+    "visual_key": "handheld_shaker"
+  },
+  {
+    "id": "handheld-chalk-bag",
+    "name": "Lifting Chalk Bag",
+    "description": "Zero-slip grip for heavy pulls.",
+    "category": "handheld",
+    "slot": "handheld",
+    "price": 110,
+    "visual_key": "handheld_chalk"
+  },
+  {
+    "id": "handheld-golden-kettlebell",
+    "name": "Golden Kettlebell",
+    "description": "Prestigious 24kg gilded kettlebell.",
+    "category": "handheld",
+    "slot": "handheld",
+    "price": 260,
+    "visual_key": "handheld_gold_kb"
+  },
+  {
+    "id": "bg-garage-gym",
+    "name": "Home Garage Rack",
+    "description": "Gritty concrete walls, rubber mats, and squat rack.",
+    "category": "background",
+    "slot": "background",
+    "price": 100,
+    "visual_key": "bg_garage"
+  },
+  {
+    "id": "bg-neon-gym",
+    "name": "Neon Iron Club",
+    "description": "Late-night high-contrast gym with electric lime glow.",
+    "category": "background",
+    "slot": "background",
+    "price": 160,
+    "visual_key": "bg_neon_gym"
+  },
+  {
+    "id": "bg-rooftop-dawn",
+    "name": "Rooftop Sunrise",
+    "description": "Open-air skyline training at golden hour.",
+    "category": "background",
+    "slot": "background",
+    "price": 200,
+    "visual_key": "bg_rooftop"
+  },
+  {
+    "id": "bg-zen-dojo",
+    "name": "Iron Zen Dojo",
+    "description": "Minimalist timber studio built for disciplined reps.",
+    "category": "background",
+    "slot": "background",
+    "price": 240,
+    "visual_key": "bg_dojo"
+  }
+]
