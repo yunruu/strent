@@ -1,9 +1,9 @@
 # Strent Build Progress
 
 ## Current Status
-- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine); Phase 4 — In-Browser LLM Web Worker & AI Service
-- **Active Branch:** `feat/phase-4-llm-ai-service` (branched from `main`)
-- **Next Phase:** Phase 5 — Onboarding Questionnaire & Routine Generation UI
+- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine); Phase 4 — In-Browser LLM Web Worker & AI Service; Phase 5 — Curated Onboarding & Routine Management
+- **Active Branch:** `feat/phase-5-onboarding-routines` (branched from `main`)
+- **Next Phase:** Phase 6 — Pre-Workout AI Check-in Sheet & Active Workout Logger
 
 ---
 
@@ -179,7 +179,47 @@
 
 ---
 
+## Phase 5: Curated Onboarding & Routine Management (COMPLETE)
+
+### Verification Gate
+- `npm run typecheck` (`./node_modules/.bin/tsc --noEmit`): PASS (0 errors)
+- `npm run build`: PASS (clean Vite + PWA build; 14 precached entries)
+- `npm test`: PASS (Vitest 3.2.7; 10 test files, 51 tests passed)
+
+### Completed Files & Exports
+
+#### Shared Domain Labels (`src/lib/fitnessLabels.ts`)
+- `DayOfWeekOption`, `DAYS_OF_WEEK`, `getDayLabel(dayIndex, format)`
+- `GOAL_LABELS`, `EXPERIENCE_LABELS`, `GENDER_LABELS`, `UNIT_LABELS`
+- `EQUIPMENT_OPTIONS`, `EQUIPMENT_LABELS`, `EquipmentPresetId`, `EquipmentPreset`, `EQUIPMENT_PRESETS` (`Full Gym`, `Home Dumbbells`, `Bodyweight Only`)
+- `MUSCLE_GROUP_OPTIONS`, `MUSCLE_GROUP_LABELS`, `formatRestTime(seconds)`
+
+#### Curated Onboarding Flow & AI Plan Generation (`src/components/onboarding/`)
+- `src/components/onboarding/onboardingHelpers.ts`: `OnboardingDraft`, `INITIAL_ONBOARDING_DRAFT`, `getDefaultScheduledDays`, `toggleScheduledDay`, `toggleEquipmentItem`, `matchEquipmentPreset`, `clampAge`, `buildProfileInput`, `formatProgressBytes`, `extractProgressFileName`.
+- `src/components/onboarding/OnboardingFlow.tsx`: `OnboardingFlow`, `OnboardingFlowProps` — Mobile-first 6-step Framer Motion questionnaire (Goal, Experience, Schedule with interactive Sun–Sat workout vs. rest day picker, Equipment chips + 3 quick presets, Demographics/units/injuries, Mascot setup initializing `pet_state` with 100 HP, `thriving` mood, and 50 starter coins) persisting via `profileRepo` and `petRepo`.
+- `src/components/onboarding/RoutineGenerationStep.tsx`: `RoutineGenerationStep`, `RoutineGenerationStepProps` — Dual-path plan builder supporting `Generate with Local AI` (`generateInitialRoutines` with live file name, percentage, MB progress bar, ~350–500MB browser-cache notice, and mid-download instant fallback) and `Skip AI — Generate Instant Plan` (`generateDeterministicRoutines`), saving via `routineRepo.replaceAll` and displaying a full split preview before entering the app.
+- `src/components/onboarding/index.ts`: Barrel export for onboarding components and helpers.
+- `src/components/onboarding/onboardingHelpers.test.ts`: 6 unit & `fake-indexeddb` tests covering schedules, presets, draft normalization, progress formatting, and repository persistence.
+
+#### Workouts & Routine Management (`src/pages/Workouts.tsx`, `src/components/workouts/`)
+- `src/components/workouts/routineHelpers.ts`: `ExerciseFilterOptions`, `filterExerciseCatalog`, `createRoutineExerciseFromCatalog`, `reorderRoutineExercises`, `updateRoutineExerciseField`, `getRoutineMuscleGroups`, `getNextAvailableDayIndex`.
+- `src/components/workouts/ExercisePicker.tsx`: `ExercisePicker`, `ExercisePickerProps` — Full-screen mobile-first catalog picker backed by `EXERCISES` (`src/data/exercises.json`) with instant text search, muscle group filter chips, equipment filter chips, and duplicate-prevention status.
+- `src/components/workouts/RoutineEditor.tsx`: `RoutineEditor`, `RoutineEditorProps` — Create/edit view for renaming routines, assigning `day_index` (Sun–Sat), adding/removing/reordering exercises (up/down buttons), tuning `target_sets`, `target_reps_min`, `target_reps_max`, and `rest_seconds`, persisting via `routineRepo`, and soft-deleting with confirmation.
+- `src/components/workouts/index.ts`: Barrel export for workout management modules.
+- `src/components/workouts/routineHelpers.test.ts`: 5 unit & `fake-indexeddb` tests covering catalog filtering, reordering, target clamping, muscle derivation, and routine CRUD + soft-delete.
+- `src/pages/Workouts.tsx`: `Workouts` (named + default export; replaces placeholder `src/pages/WorkoutsPage.tsx`) — Lists all active routines with day badge, exercise count, muscle group tags, `+ New Routine`, tap-to-edit, and prominent `Start Workout` Phase 6 hook.
+
+#### App Routing Integration (`src/App.tsx`)
+- Added first-run profile detection via `profileRepo.getActive()`, hiding `AppShell` and `BottomNav` while rendering `OnboardingFlow` for first-time users, and wired `Workouts` into the `workouts` bottom navigation tab.
+
+### Technical Decisions & Notes
+1. **Repository-Only UI Persistence:** Every Phase 5 page and component interacts strictly with `profileRepo`, `petRepo`, and `routineRepo` without importing `src/db/database.ts`.
+2. **Schedule & Equipment Integrity:** Toggling Sun–Sat workout days automatically syncs `days_per_week` with `scheduled_days.length` (preventing desync for the pet decay state machine) and prevents deselecting the final workout day or final equipment chip.
+3. **Cancel-Safe Instant Fallback During Model Download:** `RoutineGenerationStep` tracks a monotonic request token ref so switching from `Generate with Local AI` to `Skip AI — Generate Instant Plan` mid-download immediately persists the deterministic split and ignores any stale worker resolution.
+
+---
+
 ## Next Phase To Execute
-**Phase 5: Onboarding Questionnaire & Routine Generation UI**
-- Build the multi-step onboarding questionnaire in `src/components/onboarding/` (goal, experience, days/week + scheduled days, equipment, injuries, unit preference).
-- Connect onboarding submission to `generateInitialRoutines` with live model download/inference progress UI and save profile + generated routines via `profileRepo`, `routineRepo`, and `petRepo`.
+**Phase 6: Pre-Workout AI Check-in Sheet & Active Workout Logger**
+- Build the Pre-Workout Check-in sheet (`src/components/workout/`) wired to `Start Workout` on `Workouts` cards, integrating `calculateRoutineOverload` and `refineWorkout` with diff preview and 1-sentence coaching cue.
+- Build the one-handed Active Workout Logger with set/rep/weight/RPE inputs, automatic rest timer, PR detection, and completion summary that persists sessions/logs via `workoutRepo` and applies pet rewards via `petRepo`.
