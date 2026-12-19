@@ -55,20 +55,47 @@ export interface LLMWorkerProgress {
   message?: string;
 }
 
-export interface LLMWorkerRequest {
+export type LLMWorkerCommand = 'LOAD_AND_INFER' | 'DISPOSE';
+
+export interface LLMWorkerInferRequest {
+  command: 'LOAD_AND_INFER';
   id: string;
   systemPrompt: string;
   userPrompt: string;
   maxNewTokens?: number;
+  modelId?: string;
 }
+
+export interface LLMWorkerDisposeRequest {
+  command: 'DISPOSE';
+  id: string;
+}
+
+export type LLMWorkerRequest = LLMWorkerInferRequest | LLMWorkerDisposeRequest;
 
 export interface LLMWorkerResponse {
   id: string;
-  type: 'progress' | 'result' | 'error';
+  type: 'progress' | 'result' | 'error' | 'disposed';
   progress?: LLMWorkerProgress;
   text?: string;
   backend?: 'webgpu' | 'wasm';
   error?: string;
+}
+
+export interface InitialRoutinesResult {
+  routines: Array<Omit<Routine, 'id' | 'updated_at' | 'deleted_at' | 'is_synced'>>;
+  source: 'llm' | 'fallback';
+  backend?: 'webgpu' | 'wasm';
+}
+
+export interface RefineWorkoutContext {
+  chips: AdjustmentChip[];
+  availableEquipment: EquipmentType[];
+  unavailableEquipment?: EquipmentType[];
+  injuries?: string;
+  unitPref?: UserProfile['unit_pref'];
+  note?: string;
+  recentLogsByExercise?: Map<string, ExerciseLog[]>;
 }
 
 export interface BackupPayload {
