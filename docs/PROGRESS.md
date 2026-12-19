@@ -1,9 +1,9 @@
 # Strent Build Progress
 
 ## Current Status
-- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine)
-- **Active Branch:** `feat/phase-3-deterministic-engines` (stacked on `feat/phase-2-data-layer`)
-- **Next Phase:** Phase 4 — In-Browser LLM Web Worker & AI Service
+- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine); Phase 4 — In-Browser LLM Web Worker & AI Service
+- **Active Branch:** `feat/phase-4-llm-ai-service` (branched from `main`)
+- **Next Phase:** Phase 5 — Onboarding Questionnaire & Routine Generation UI
 
 ---
 
@@ -145,8 +145,41 @@
 
 ---
 
+## Phase 4: In-Browser LLM Web Worker & AI Service (COMPLETE)
+
+### Verification Gate
+- `npm run typecheck` (`./node_modules/.bin/tsc --noEmit`): PASS (0 errors)
+- `npm run build`: PASS (clean Vite + PWA build)
+- `npm test`: PASS (Vitest 3.2.7; 8 test files, 40 tests passed)
+
+### Completed Files & Exports
+
+#### Dependency & AI Types
+- `package.json`: Added `@huggingface/transformers` (`^3.8.1`).
+- `src/types/ai.ts`: Added `LLMWorkerCommand` (`'LOAD_AND_INFER' | 'DISPOSE'`), `LLMWorkerInferRequest`, `LLMWorkerDisposeRequest`, discriminated `LLMWorkerRequest` union, `'disposed'` response type on `LLMWorkerResponse`, `InitialRoutinesResult`, and `RefineWorkoutContext`.
+
+#### Dedicated LLM Web Worker (`src/workers/llm.worker.ts`)
+- `DEFAULT_MODEL_ID`: `'onnx-community/Qwen2.5-0.5B-Instruct'`.
+- Sets `env.allowLocalModels = false` so quantized weights load from Hugging Face Hub and cache via browser Cache Storage.
+- **WebGPU -> WASM Auto-Fallback:** Detects `navigator.gpu` + `requestAdapter()`, chooses `q4f16` (when `shader-f16` is supported) or `q4` on WebGPU, and automatically falls back to `device: 'wasm'` (`dtype: 'q4'`) when WebGPU is unavailable or initialization fails.
+- **Progress Streaming:** Maps Transformers.js `progress_callback` events (`initiate`, `download`, `progress`, `done`, `ready`) plus `inferring` and `disposed` phases to main-thread `LLMWorkerProgress` messages.
+- **Strict Load -> Infer -> Dispose:** Supports `LOAD_AND_INFER` and `DISPOSE` commands; always invokes `pipeline.dispose()` before posting final `result` or `error` so GPU/WASM buffers release immediately before worker termination.
+
+#### Main-Thread AI Service (`src/services/aiService.ts`, `src/services/index.ts`)
+- `DEFAULT_INFERENCE_TIMEOUT_MS` (`90_000`), `WorkerLike`, `AIServiceOptions`, `RoutineGenerationProfile`.
+- `extractJsonFromText(raw)`: Safe JSON extractor supporting raw JSON, markdown code fences (` ```json `), and stray surrounding prose with string-aware balanced bracket scanning.
+- `generateInitialRoutines(profile, onProgress, options)`: Filters `exercises.json` by user equipment and injuries via `filterExercisesForEquipment`, prompts local LLM worker with a balanced catalog subset, strictly validates every returned `exercise_id` against `exercises.json` and allowed equipment, terminates worker immediately, and transparently falls back to `generateDeterministicRoutines`.
+- `refineWorkout(routine, overloadSuggestions, userContext, onProgress, options)`: Combines deterministic overload math from `src/engine/overload.ts` with pre-workout chips, unavailable equipment, injuries, and custom note; strictly validates returned `exercise_id`s and unavailable equipment constraints, normalizes `coaching_tip` to one concise sentence, preserves deterministic overload weights in diffs, and transparently falls back to `applyDeterministicAdjustment` (preserving precomputed overload recommendations).
+- `src/services/__tests__/aiService.test.ts`: 12 unit tests mocking the Web Worker covering JSON extraction, markdown fences, progress streaming, worker termination, hallucinated `exercise_id` rejection, unavailable equipment enforcement, and fallback on worker error/crash/timeout/malformed output.
+
+### Technical Decisions & Notes
+1. **Dispose Before Terminal PostMessage:** The worker awaits `pipe.dispose()` before posting `result` or `error`, guaranteeing ONNX WebGPU/WASM sessions release memory cleanly even when the main thread calls `worker.terminate()` immediately upon receiving the response.
+2. **Adapter `shader-f16` Check:** On WebGPU, the worker selects `q4f16` only when `adapter.features.has('shader-f16')` is true and uses `q4` otherwise, preventing shader initialization failures on older mobile GPUs while keeping 4-bit quantization.
+3. **Deterministic Math Authority:** `refineWorkout` attaches `overloadSuggestions` from `src/engine/overload.ts` directly onto validated `diffs` (on both LLM and fallback paths) so quantized LLM output can never alter or drop deterministic progression targets.
+
+---
+
 ## Next Phase To Execute
-**Phase 4: In-Browser LLM Web Worker & AI Service**
-- Install `@huggingface/transformers`.
-- Implement `src/workers/llm.worker.ts` (WebGPU with automatic WASM fallback, `onnx-community/Qwen2.5-0.5B-Instruct` 4-bit quantized, progress streaming, strict Load -> Infer -> Dispose lifecycle).
-- Implement `src/services/aiService.ts` (prompt builders for onboarding curation & pre-workout swaps, strict JSON extraction/validation against `exercises.json`, and automatic fallback to `src/engine/fallbackSwap.ts`).
+**Phase 5: Onboarding Questionnaire & Routine Generation UI**
+- Build the multi-step onboarding questionnaire in `src/components/onboarding/` (goal, experience, days/week + scheduled days, equipment, injuries, unit preference).
+- Connect onboarding submission to `generateInitialRoutines` with live model download/inference progress UI and save profile + generated routines via `profileRepo`, `routineRepo`, and `petRepo`.
