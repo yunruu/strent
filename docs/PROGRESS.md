@@ -1,9 +1,9 @@
 # Strent Build Progress
 
 ## Current Status
-- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries
-- **Active Branch:** `feat/phase-2-data-layer`
-- **Next Phase:** Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine)
+- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine)
+- **Active Branch:** `feat/phase-3-deterministic-engines` (stacked on `feat/phase-2-data-layer`)
+- **Next Phase:** Phase 4 — In-Browser LLM Web Worker & AI Service
 
 ---
 
@@ -104,9 +104,49 @@
 
 ---
 
+## Phase 3: Deterministic Engines (COMPLETE)
+
+### Verification Gate
+- `npm run typecheck` (`./node_modules/.bin/tsc --noEmit`): PASS (0 errors)
+- `npm run build`: PASS (clean Vite + PWA build)
+- `npm test`: PASS (Vitest 3.2.7; 7 test files, 28 tests passed)
+
+### Completed Files & Exports
+
+#### Progressive Overload Engine (`src/engine/overload.ts`)
+- `getWeightIncrement(equipment, unitPref)`: Unit- and equipment-aware progression steps (`+2.5kg` barbell/machine/cable, `+2kg` dumbbell/kettlebell; `+5lbs` weighted; `0` bodyweight/bands).
+- `roundToStep(value, step)`: Clean weight rounding helper.
+- `calculateOverloadRecommendation(input: OverloadInput): OverloadRecommendation | null`: Pure TypeScript double-progression calculator across the last 2–3 completed sessions (weight bump on ceiling, `+1` rep mid-range, hold on single miss or RPE >= 9.5, ~10% deload on 2 consecutive misses or extreme fatigue).
+- `calculateRoutineOverload(routine, logsByExercise, unitPref): OverloadRecommendation[]`: Batch overload computation for an entire routine.
+- `src/engine/overload.test.ts`: 7 unit tests covering all progression branches and units.
+
+#### Deterministic Routine Generator & Swapper (`src/engine/fallbackSwap.ts`)
+- `filterExercisesForInjuries(candidates, injuries)`: Injury-keyword avoidance for shoulder, knee, lower back, and wrist/elbow sensitivities.
+- `filterExercisesForEquipment(availableEquipment, options)`: Strict equipment filtering with graceful bodyweight fallback.
+- `findReplacementExercise(exerciseId, options)`: Deterministic scoring swapper matching muscle group, movement pattern, secondary muscles, equipment availability, and rep-range overlap.
+- `generateDeterministicRoutines(profile)`: Split generator for 1–7 days/week (Full Body, Upper/Lower, PPL+UL, PPLx2) tailored to goal (`strength`, `hypertrophy`, `fat_loss`, `endurance`), experience, equipment, and injuries.
+- `applyDeterministicAdjustment(request, context)`: Handles `swap_equipment`, `progressive_overload`, and `low_energy` pre-workout check-in chips with structured `RoutineDiffItem[]` output and `source: 'fallback'`.
+- `src/engine/fallbackSwap.test.ts`: 4 unit tests covering swaps, injury safety, multi-split generation, and combined pre-workout adjustments.
+
+#### Higher-Stakes Tamagotchi State Machine (`src/engine/petStateMachine.ts`)
+- `clampHealth`, `deriveMoodFromHealth` (`thriving` 80–100, `hungry` 55–79, `tired` 25–54, `sick` 0–24), `THRIVING_COIN_MULTIPLIER` (`1.25`).
+- `startOfUtcDayMs`, `toUtcDayKey`, `isVacationShieldActive`, `createInitialPetStateInput`.
+- `evaluatePetDecay(pet, { scheduledDays, completedWorkoutDates, now })`: Idempotent UTC calendar-day decay evaluator that ignores rest days, completed workout days, and Vacation Shield coverage, resetting streak on missed scheduled days.
+- `applyWorkoutReward(pet, { completedSets, prCount }, now)`: Computes coins (with 1.25x thriving multiplier), XP, health restoration, streak increment, and sick revival.
+- `applyRecoveryQuest(pet, now)`: 10-minute Recovery Quest revival for sick pets.
+- `purchaseShopItem(pet, item, now)`, `equipShopItem(pet, item)`, `unequipShopSlot(pet, slot)`: Shop purchase rules (blocks food revival while sick, activates full-calendar-day Vacation Shield, prevents duplicate cosmetics, manages cosmetic slots).
+- `src/engine/petStateMachine.test.ts`: 6 unit tests covering decay tiers, rest-day immunity, shield freeze, thriving multiplier, revival rules, and shop equip lifecycle.
+- `src/engine/index.ts`: Barrel export for all deterministic engines.
+
+### Technical Decisions & Notes
+1. **Calendar-Day Shield Boundaries:** Purchasing a 3-day Vacation Shield sets `vacation_shield_until` to `max(existingEnd, startOfUtcDay(now)) + 3 days` so `dayMs < shieldUntilMs` protects exactly 3 full UTC calendar days with zero timezone or off-by-one drift.
+2. **Health Decay Step (`-26` per missed scheduled day):** Starting from 100 health, 0/1/2/3 missed scheduled days land cleanly inside `thriving` (100), `hungry` (74), `tired` (48), and `sick` (22), with an explicit `<= 24` cap for 3+ missed days.
+3. **Sick Revival Enforcement:** `purchaseShopItem` blocks food items while `pet.mood === 'sick'`, enforcing the higher-stakes retention rule that revival requires completing a workout or a 10-min Recovery Quest.
+
+---
+
 ## Next Phase To Execute
-**Phase 3: Deterministic Engines (Overload, Fallback Swapper, Pet State Machine)**
-- Implement `src/engine/overload.ts` (progressive overload math from past logs).
-- Implement `src/engine/fallbackSwap.ts` (deterministic routine generator & equipment swapper).
-- Implement `src/engine/petStateMachine.ts` (schedule-aware decay, Vacation Shield freeze, workout XP/coin rewards, feeding/revival logic).
-- Write comprehensive Vitest unit tests for all three engines.
+**Phase 4: In-Browser LLM Web Worker & AI Service**
+- Install `@huggingface/transformers`.
+- Implement `src/workers/llm.worker.ts` (WebGPU with automatic WASM fallback, `onnx-community/Qwen2.5-0.5B-Instruct` 4-bit quantized, progress streaming, strict Load -> Infer -> Dispose lifecycle).
+- Implement `src/services/aiService.ts` (prompt builders for onboarding curation & pre-workout swaps, strict JSON extraction/validation against `exercises.json`, and automatic fallback to `src/engine/fallbackSwap.ts`).
