@@ -96,6 +96,7 @@ export interface RefineWorkoutContext {
   swapExerciseIds?: string[];
   injuries?: string;
   unitPref?: UserProfile['unit_pref'];
+  weight?: UserProfile['weight'];
   note?: string;
   recentLogsByExercise?: Map<string, ExerciseLog[]>;
 }

@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   INITIAL_ONBOARDING_DRAFT,
   buildProfileInput,
+  convertBodyWeight,
   extractProgressFileName,
   formatProgressBytes,
   getDefaultScheduledDays,
   matchEquipmentPreset,
+  parseBodyWeightInput,
   toggleEquipmentItem,
   toggleScheduledDay,
 } from '@/components/onboarding/onboardingHelpers';
@@ -65,6 +67,24 @@ describe('onboardingHelpers', () => {
     expect(profileInput.days_per_week).toBe(2);
     expect(profileInput.injuries).toBe('shoulder impingement');
     expect(profileInput.unit_pref).toBe('lbs');
+    expect(profileInput.weight).toBeUndefined();
+  });
+
+  it('validates, converts, and persists optional body weight across kg and lbs', () => {
+    expect(parseBodyWeightInput('', 'kg')).toEqual({ valid: true, value: undefined });
+    expect(parseBodyWeightInput('68.5', 'kg')).toEqual({ valid: true, value: 68.5 });
+    expect(parseBodyWeightInput('25', 'kg').valid).toBe(false);
+    expect(parseBodyWeightInput('700', 'lbs').valid).toBe(false);
+
+    expect(convertBodyWeight(70, 'kg', 'lbs')).toBe(154.3);
+    expect(convertBodyWeight(154.3, 'lbs', 'kg')).toBe(70);
+
+    const profileInput = buildProfileInput({
+      ...INITIAL_ONBOARDING_DRAFT,
+      weight: 68.5,
+      unit_pref: 'kg',
+    });
+    expect(profileInput.weight).toBe(68.5);
   });
 
   it('formats download progress filenames and MB totals cleanly', () => {

@@ -77,6 +77,13 @@ function isValidProfile(record: unknown): record is UserProfile {
     return false;
   }
   if (typeof record.age !== 'number' || !Number.isFinite(record.age)) return false;
+  if (
+    record.weight !== undefined &&
+    record.weight !== null &&
+    (typeof record.weight !== 'number' || !Number.isFinite(record.weight) || record.weight <= 0)
+  ) {
+    return false;
+  }
   if (typeof record.days_per_week !== 'number' || !Number.isFinite(record.days_per_week)) {
     return false;
   }
