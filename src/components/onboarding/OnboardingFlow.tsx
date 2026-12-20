@@ -918,10 +918,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <Sparkles className="size-3" />
                     <span>Gym Companion</span>
                   </Badge>
-                  <h1 className="text-2xl font-extrabold tracking-tight">Name your gym buddy</h1>
+                  <h1 className="text-2xl font-extrabold tracking-tight">Name your pet</h1>
                   <p className="text-sm text-muted-foreground">
-                    Your buddy thrives when you hit your scheduled days and earns bonus coins for
-                    every completed workout.
+                    Hitting your schedule keeps your gym buddy happy!
                   </p>
                 </div>
 
@@ -968,7 +967,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       placeholder="Enter a name"
                       className="h-12 w-full rounded-xl border border-border bg-secondary/50 px-4 text-base font-semibold text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40"
                     />
-                    <div className="flex flex-wrap gap-2">
+                    {/* <div className="flex flex-wrap gap-2">
                       {PET_NAME_SUGGESTIONS.map((name) => {
                         const active = draft.petName.trim() === name;
                         return (
@@ -987,7 +986,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                           </button>
                         );
                       })}
-                    </div>
+                    </div> */}
                   </CardContent>
                 </Card>
 
