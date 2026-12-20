@@ -397,6 +397,49 @@ describe('generateInitialRoutines', () => {
     expect(malformedResult.source).toBe('fallback');
     expect(malformedResult.routines).toHaveLength(2);
   });
+
+  it('serializes body weight with unit into the initial routine prompt when provided', async () => {
+    let createdWorker: MockLLMWorker | null = null;
+    await generateInitialRoutines(
+      { ...SAMPLE_PROFILE, weight: 65, unit_pref: 'kg' },
+      undefined,
+      {
+        createWorker: () => {
+          createdWorker = new MockLLMWorker((req, worker) => {
+            if (req.command !== 'LOAD_AND_INFER') return;
+            queueMicrotask(() => {
+              worker.emitMessage({ id: req.id, type: 'error', error: 'stop after prompt capture' });
+            });
+          });
+          return createdWorker;
+        },
+      },
+    );
+
+    const inferMsg = createdWorker!.postedMessages.find((m) => m.command === 'LOAD_AND_INFER');
+    expect(inferMsg?.command).toBe('LOAD_AND_INFER');
+    if (inferMsg?.command === 'LOAD_AND_INFER') {
+      expect(inferMsg.userPrompt).toContain('- Body weight: 65 kg');
+    }
+
+    let workerNoWeight: MockLLMWorker | null = null;
+    await generateInitialRoutines(SAMPLE_PROFILE, undefined, {
+      createWorker: () => {
+        workerNoWeight = new MockLLMWorker((req, worker) => {
+          if (req.command !== 'LOAD_AND_INFER') return;
+          queueMicrotask(() => {
+            worker.emitMessage({ id: req.id, type: 'error', error: 'stop after prompt capture' });
+          });
+        });
+        return workerNoWeight;
+      },
+    });
+
+    const noWeightMsg = workerNoWeight!.postedMessages.find((m) => m.command === 'LOAD_AND_INFER');
+    if (noWeightMsg?.command === 'LOAD_AND_INFER') {
+      expect(noWeightMsg.userPrompt).not.toContain('Body weight:');
+    }
+  });
 });
 
 describe('refineWorkout', () => {
@@ -568,5 +611,32 @@ describe('refineWorkout', () => {
     expect(result.exercises.length).toBeGreaterThan(0);
     expect(result.coaching_tip.length).toBeGreaterThan(0);
     expect(createdWorker!.terminated).toBe(true);
+  });
+
+  it('serializes body weight with unit into the refineWorkout prompt when provided', async () => {
+    let createdWorker: MockLLMWorker | null = null;
+    await refineWorkout(
+      SAMPLE_ROUTINE,
+      SAMPLE_OVERLOAD,
+      { ...refineContext, weight: 154.5, unitPref: 'lbs' },
+      undefined,
+      {
+        createWorker: () => {
+          createdWorker = new MockLLMWorker((req, worker) => {
+            if (req.command !== 'LOAD_AND_INFER') return;
+            queueMicrotask(() => {
+              worker.emitMessage({ id: req.id, type: 'error', error: 'stop after prompt capture' });
+            });
+          });
+          return createdWorker;
+        },
+      },
+    );
+
+    const inferMsg = createdWorker!.postedMessages.find((m) => m.command === 'LOAD_AND_INFER');
+    expect(inferMsg?.command).toBe('LOAD_AND_INFER');
+    if (inferMsg?.command === 'LOAD_AND_INFER') {
+      expect(inferMsg.userPrompt).toContain('Body weight: 154.5 lbs');
+    }
   });
 });

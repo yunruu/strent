@@ -163,4 +163,28 @@ describe('fallbackSwap engine', () => {
     expect(lateralDiff?.suggested_weight).toBe(12);
     expect(adjusted.coaching_tip.length).toBeGreaterThan(10);
   });
+
+  it('uses optional body weight to inform bodyweight routine prescriptions cleanly', () => {
+    const baseProfile = {
+      goal: 'hypertrophy' as const,
+      experience: 'beginner' as const,
+      days_per_week: 2,
+      scheduled_days: [1, 4],
+      equipment: ['bodyweight' as const],
+      injuries: '',
+      unit_pref: 'kg' as const,
+    };
+
+    const lighter = generateDeterministicRoutines({ ...baseProfile, weight: 55 });
+    const heavier = generateDeterministicRoutines({ ...baseProfile, weight: 105 });
+
+    expect(lighter).toHaveLength(2);
+    expect(heavier).toHaveLength(2);
+    expect(lighter[0].exercises[0].target_reps_min).toBeGreaterThan(
+      heavier[0].exercises[0].target_reps_min,
+    );
+    expect(heavier[0].exercises[0].rest_seconds).toBeGreaterThanOrEqual(
+      lighter[0].exercises[0].rest_seconds,
+    );
+  });
 });

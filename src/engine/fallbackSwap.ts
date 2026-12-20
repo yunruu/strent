@@ -14,8 +14,28 @@ import type {
   RoutineDiffItem,
   RoutineExercise,
   SyncCreateInput,
+  UnitPreference,
   UserProfile,
 } from '@/types';
+
+const KG_PER_LB = 1 / 2.2046226218;
+
+function toWeightKg(weight?: number, unitPref: UnitPreference = 'kg'): number | undefined {
+  if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0) {
+    return undefined;
+  }
+  return unitPref === 'lbs' ? weight * KG_PER_LB : weight;
+}
+
+function isAssistedBodyweightName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower.includes('assisted') ||
+    lower.includes('incline') ||
+    lower.includes('knee') ||
+    lower.includes('wall')
+  );
+}
 
 interface InjuryAvoidRule {
   keywords: string[];
@@ -114,6 +134,7 @@ export interface SwapOptions {
   unavailableEquipment?: readonly EquipmentType[];
   excludeIds?: readonly string[];
   injuries?: string;
+  weightKg?: number;
 }
 
 export function findReplacementExercise(
@@ -161,6 +182,21 @@ export function findReplacementExercise(
       candidate.default_rep_range.min <= original.default_rep_range.max &&
       candidate.default_rep_range.max >= original.default_rep_range.min;
     if (overlapsRange) score += 5;
+
+    if (options.weightKg !== undefined && options.weightKg >= 95) {
+      if (candidate.equipment === 'pull_up_bar' || candidate.movement_pattern === 'plyometric') {
+        score -= 6;
+      } else if (
+        candidate.equipment === 'machine' ||
+        candidate.equipment === 'cable' ||
+        candidate.equipment === 'bands' ||
+        candidate.equipment === 'dumbbell'
+      ) {
+        score += 4;
+      } else if (candidate.equipment === 'bodyweight' && isAssistedBodyweightName(candidate.name)) {
+        score += 3;
+      }
+    }
 
     if (score > bestScore) {
       bestScore = score;
@@ -366,6 +402,7 @@ function getGoalPrescription(
   goal: FitnessGoal,
   experience: ExperienceLevel,
   exercise: Exercise,
+  weightKg?: number,
 ): { sets: number; minReps: number; maxReps: number; restSeconds: number } {
   const isCompound =
     exercise.movement_pattern !== 'isolation' &&
@@ -375,36 +412,67 @@ function getGoalPrescription(
   const baseSets = experience === 'beginner' ? 3 : experience === 'intermediate' ? 3 : 4;
   const sets = isCompound && experience === 'intermediate' ? 4 : baseSets;
 
+  let base: { sets: number; minReps: number; maxReps: number; restSeconds: number };
   switch (goal) {
     case 'strength':
-      return {
+      base = {
         sets,
         minReps: isCompound ? 4 : 8,
         maxReps: isCompound ? 6 : 12,
         restSeconds: isCompound ? 150 : 90,
       };
+      break;
     case 'hypertrophy':
-      return {
+      base = {
         sets,
         minReps: isCompound ? 8 : 10,
         maxReps: isCompound ? 12 : 15,
         restSeconds: isCompound ? 105 : 75,
       };
+      break;
     case 'fat_loss':
-      return {
+      base = {
         sets: Math.max(3, sets - 1),
         minReps: 12,
         maxReps: 15,
         restSeconds: 60,
       };
+      break;
     case 'endurance':
-      return {
+      base = {
         sets: 3,
         minReps: 15,
         maxReps: 20,
         restSeconds: 45,
       };
+      break;
   }
+
+  if (
+    weightKg !== undefined &&
+    isCompound &&
+    (exercise.equipment === 'bodyweight' || exercise.equipment === 'pull_up_bar')
+  ) {
+    if (weightKg >= 95) {
+      const minReps = Math.max(4, base.minReps - 2);
+      const maxReps = Math.max(minReps + 2, base.maxReps - 2);
+      return {
+        ...base,
+        minReps,
+        maxReps,
+        restSeconds: Math.min(180, base.restSeconds + 15),
+      };
+    }
+    if (weightKg <= 60 && exercise.equipment === 'bodyweight') {
+      return {
+        ...base,
+        minReps: base.minReps + 2,
+        maxReps: base.maxReps + 2,
+      };
+    }
+  }
+
+  return base;
 }
 
 function pickExerciseForSlot(
@@ -412,9 +480,14 @@ function pickExerciseForSlot(
   pool: readonly Exercise[],
   usedInDay: Set<string>,
   usedAcrossSplit: Set<string>,
+  options?: { experience?: ExperienceLevel; weightKg?: number },
 ): Exercise | undefined {
   const unusedToday = pool.filter((ex) => !usedInDay.has(ex.id));
   if (unusedToday.length === 0) return undefined;
+
+  const preferScalable =
+    options?.weightKg !== undefined &&
+    (options.weightKg >= 95 || (options.experience === 'beginner' && options.weightKg >= 85));
 
   const scoreCandidate = (ex: Exercise): number => {
     let score = 0;
@@ -423,6 +496,20 @@ function pickExerciseForSlot(
     if (slot.pattern && ex.movement_pattern === slot.pattern) score += 30;
     // Prefer variety across A/B split days when multiple choices exist
     if (!usedAcrossSplit.has(ex.id)) score += 8;
+    if (preferScalable) {
+      if (ex.equipment === 'pull_up_bar' || ex.movement_pattern === 'plyometric') {
+        score -= 6;
+      } else if (
+        ex.equipment === 'machine' ||
+        ex.equipment === 'cable' ||
+        ex.equipment === 'bands' ||
+        ex.equipment === 'dumbbell'
+      ) {
+        score += 4;
+      } else if (ex.equipment === 'bodyweight') {
+        score += isAssistedBodyweightName(ex.name) ? 3 : -2;
+      }
+    }
     return score;
   };
 
@@ -445,11 +532,13 @@ export function generateDeterministicRoutines(
   profile: Pick<
     UserProfile,
     'goal' | 'experience' | 'days_per_week' | 'scheduled_days' | 'equipment' | 'injuries'
-  >,
+  > &
+    Partial<Pick<UserProfile, 'weight' | 'unit_pref'>>,
 ): Array<SyncCreateInput<Routine>> {
   const blueprints = getSplitBlueprints(profile.days_per_week);
   const exerciseLimit =
     profile.experience === 'beginner' ? 4 : profile.experience === 'intermediate' ? 5 : 6;
+  const weightKg = toWeightKg(profile.weight, profile.unit_pref);
 
   const pool = filterExercisesForEquipment(profile.equipment, {
     injuries: profile.injuries,
@@ -461,12 +550,15 @@ export function generateDeterministicRoutines(
     const exercises: RoutineExercise[] = [];
 
     for (const slot of day.slots.slice(0, exerciseLimit)) {
-      const picked = pickExerciseForSlot(slot, pool, usedInDay, usedAcrossSplit);
+      const picked = pickExerciseForSlot(slot, pool, usedInDay, usedAcrossSplit, {
+        experience: profile.experience,
+        weightKg,
+      });
       if (!picked) continue;
       usedInDay.add(picked.id);
       usedAcrossSplit.add(picked.id);
 
-      const rx = getGoalPrescription(profile.goal, profile.experience, picked);
+      const rx = getGoalPrescription(profile.goal, profile.experience, picked, weightKg);
       exercises.push({
         exercise_id: picked.id,
         target_sets: rx.sets,
@@ -490,11 +582,13 @@ export function generateDeterministicRoutines(
 export function applyDeterministicAdjustment(
   request: PreWorkoutAdjustmentRequest,
   context: {
-    profile: Pick<UserProfile, 'equipment' | 'injuries' | 'unit_pref'>;
+    profile: Pick<UserProfile, 'equipment' | 'injuries' | 'unit_pref'> &
+      Partial<Pick<UserProfile, 'weight'>>;
     recentLogsByExercise?: Map<string, ExerciseLog[]>;
   },
 ): PreWorkoutAdjustmentResult {
   const { routine, chips, unavailable_equipment = [], swap_exercise_ids = [] } = request;
+  const weightKg = toWeightKg(context.profile.weight, context.profile.unit_pref);
   const unavailableSet = new Set<EquipmentType>(unavailable_equipment);
   const swapExerciseSet = new Set<string>(swap_exercise_ids);
   const wantsSwap =
@@ -534,6 +628,7 @@ export function applyDeterministicAdjustment(
         unavailableEquipment: blockedForThis,
         excludeIds,
         injuries: context.profile.injuries,
+        weightKg,
       });
 
       if (!replacement && shouldSwapBySelection) {
@@ -542,6 +637,7 @@ export function applyDeterministicAdjustment(
           unavailableEquipment: unavailable_equipment,
           excludeIds,
           injuries: context.profile.injuries,
+          weightKg,
         });
       }
 
