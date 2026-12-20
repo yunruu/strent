@@ -69,7 +69,7 @@ const MOOD_META: Record<
     label: 'Hungry',
     badgeVariant: 'warning',
     barClass: 'bg-warning',
-    subtitle: 'Missed a scheduled session — feed or train soon.',
+    subtitle: 'Missed a scheduled session :(. Feed or train soon.',
   },
   tired: {
     label: 'Tired',
@@ -81,7 +81,7 @@ const MOOD_META: Record<
     label: 'Sick',
     badgeVariant: 'destructive',
     barClass: 'bg-destructive',
-    subtitle: 'Complete a workout or 10-Min Recovery Quest to revive.',
+    subtitle: 'Complete a workout or Recovery Quest to revive.',
   },
 };
 
@@ -569,7 +569,7 @@ export function Home({ onNavigate, onStartWorkout }: HomeProps) {
             </button>
           </div>
           <CardTitle className="pt-1 text-base font-extrabold tracking-tight">
-            {todayRoutine ? `Today: ${todayRoutine.name}` : 'Rest Day — Pet is Safe'}
+            {todayRoutine ? `Today: ${todayRoutine.name}` : 'Your pet is resting₊˚⊹♡'}
           </CardTitle>
         </CardHeader>
 

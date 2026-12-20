@@ -616,13 +616,13 @@ export function applyDeterministicAdjustment(
   let coachingTip = 'Focus on clean reps and controlled tempo today.';
   if (wantsLowEnergy) {
     coachingTip =
-      'Volume trimmed for low energy—nail your top working sets and protect the streak.';
+      'Workout volume reduced, complete your top working sets and protect your streak.';
   } else if (wantsSwap && diffs.some((d) => d.original_exercise_id !== d.updated_exercise_id)) {
     coachingTip =
       'Equipment swaps keep the same muscle stimulus without waiting for busy stations.';
   } else if (wantsOverload && diffs.length > 0) {
     coachingTip =
-      'Progressive overload targets locked in—own the first rep and control the eccentric.';
+      'Progressive overload targets locked in!';
   }
 
   return {
