@@ -345,3 +345,74 @@ export function unequipShopSlot(pet: PetState, slot: EquipSlot): PetState {
     equipped_items: nextEquipped,
   };
 }
+
+export function countOwnedItem(
+  pet: Pick<PetState, 'owned_item_ids'>,
+  itemId: string,
+): number {
+  let count = 0;
+  for (const id of pet.owned_item_ids) {
+    if (id === itemId) count += 1;
+  }
+  return count;
+}
+
+export function stockFoodItem(pet: PetState, item: ShopItem): ShopActionResult {
+  if (item.category !== 'food') {
+    return { ok: false, error: `${item.name} is not a food item.` };
+  }
+  if (pet.coins < item.price) {
+    return {
+      ok: false,
+      error: `Need ${item.price - pet.coins} more coins to buy ${item.name}.`,
+    };
+  }
+
+  return {
+    ok: true,
+    nextState: {
+      ...pet,
+      coins: pet.coins - item.price,
+      owned_item_ids: [...pet.owned_item_ids, item.id],
+    },
+    message: `Added ${item.name} to pantry.`,
+  };
+}
+
+export function feedOwnedFoodItem(
+  pet: PetState,
+  item: ShopItem,
+): ShopActionResult {
+  if (item.category !== 'food') {
+    return { ok: false, error: `${item.name} cannot be fed.` };
+  }
+  if (pet.mood === 'sick') {
+    return {
+      ok: false,
+      error:
+        'Mascot is sick. Complete a workout or 10-min Recovery Quest to revive before feeding.',
+    };
+  }
+
+  const idx = pet.owned_item_ids.indexOf(item.id);
+  if (idx === -1) {
+    return { ok: false, error: `No ${item.name} in pantry.` };
+  }
+
+  const nextOwned = [...pet.owned_item_ids];
+  nextOwned.splice(idx, 1);
+
+  const boost = item.health_boost ?? 15;
+  const nextHealth = clampHealth(pet.health + boost);
+
+  return {
+    ok: true,
+    nextState: {
+      ...pet,
+      health: nextHealth,
+      mood: deriveMoodFromHealth(nextHealth),
+      owned_item_ids: nextOwned,
+    },
+    message: `Fed ${pet.name} ${item.name} (+${nextHealth - pet.health} health).`,
+  };
+}
