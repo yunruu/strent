@@ -1,9 +1,9 @@
 # Strent Build Progress
 
 ## Current Status
-- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine); Phase 4 — In-Browser LLM Web Worker & AI Service; Phase 5 — Curated Onboarding & Routine Management; Phase 6 — Pre-Workout Check-in, Active Workout Logger, History & Theme Update
-- **Active Branch:** `feat/phase-6-workout-logger-history-theme` (branched from `main`)
-- **Next Phase:** Phase 7 — Layered 2D SVG Mascot Room, Shop UI & Settings/Backup Tab
+- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine); Phase 4 — In-Browser LLM Web Worker & AI Service; Phase 5 — Curated Onboarding & Routine Management; Phase 6 — Pre-Workout Check-in, Active Workout Logger, History & Theme Update; **Phase 7 — 2D Tamagotchi Mascot, Home Dashboard, Shop & Settings/Backup (V1 MVP COMPLETE)**
+- **Active Branch:** `feat/phase-7-mascot-home-shop-settings` (branched from `main`)
+- **Status:** **Phase 7 & V1 MVP Complete**
 
 ---
 
@@ -260,8 +260,44 @@
 
 ---
 
-## Next Phase To Execute
-**Phase 7: Layered 2D SVG Mascot Room, Shop UI & Settings/Backup Tab**
-- Build the layered 2D SVG Mascot (`src/components/mascot/`) with mood states (`thriving`, `hungry`, `tired`, `sick`), equipped cosmetics, app-launch decay evaluation via `petStateMachine.ts`, and 10-min Recovery Quest flow on `HomePage`.
-- Build the Shop UI (`src/pages/ShopPage.tsx`) backed by `shopItems.json` and `petStateMachine` purchase/equip rules (food, cosmetics, 3-day Vacation Shield).
-- Build the Settings & Local JSON Export/Import Backup tab (`src/pages/SettingsPage.tsx` + `src/services/backupService.ts`).
+## Phase 7: 2D Tamagotchi Mascot, Home Dashboard, Shop, Settings & Backup (COMPLETE — V1 MVP COMPLETE)
+
+### Verification Gate
+- `npm run typecheck` (`./node_modules/.bin/tsc --noEmit`): PASS (0 errors)
+- `npm run build`: PASS (clean Vite + PWA build; 14 precached entries)
+- `npm test`: PASS (Vitest 3.2.7; 12 test files, 60 tests passed)
+
+### Completed Files & Exports
+
+#### Repository & State Machine Extensions
+- `src/db/repositories/profileRepo.ts`: Added `listAllProfiles`, `replaceAllProfileRecords` (exported on `profileRepo.listAll`, `profileRepo.replaceAllRecords`).
+- `src/db/repositories/routineRepo.ts`: Added `listAllRoutines`, `replaceAllRoutineRecords` (exported on `routineRepo.listAll`, `routineRepo.replaceAllRecords`).
+- `src/db/repositories/workoutRepo.ts`: Added `listAllSessions`, `listAllLogs`, `replaceAllWorkoutRecords` (exported on `workoutRepo`) for atomic session + log backup restore.
+- `src/db/repositories/petRepo.ts`: Added `listAllPetStates`, `replaceAllPetRecords` (exported on `petRepo.listAll`, `petRepo.replaceAllRecords`).
+- `src/engine/petStateMachine.ts`: Added `countOwnedItem`, `stockFoodItem`, and `feedOwnedFoodItem` to support pantry food inventory alongside immediate shop feeding while preserving sick-state revival enforcement.
+
+#### Layered 2D SVG Mascot (`src/components/mascot/`)
+- `src/components/mascot/MascotLayers.tsx`: Exports `MascotBackgroundLayer`, `MascotHatLayer`, `MascotGlassesLayer`, and `MascotHandheldLayer` rendering bespoke vector artwork for all 16 equippable `shopItems.json` `visual_key`s plus the default `#8A8AFF` studio backdrop.
+- `src/components/mascot/MascotAvatar.tsx`: Exports `MascotAvatar`, `MascotAvatarProps`, `MascotReaction` — Pure 2D layered SVG + Framer Motion mascot with distinct mood expressions and idle loops (`thriving`, `hungry`, `tired`, `sick`), live cosmetic overlays, and celebratory feedback animations (`eat`, `equip`, `revive`).
+- `src/components/mascot/RecoveryQuestModal.tsx`: Exports `RecoveryQuestModal`, `RecoveryQuestModalProps` — Interactive 10-minute wall-clock countdown timer + 3-step recovery checklist modal to nurse a sick mascot back to health via `applyRecoveryQuest`.
+- `src/components/mascot/index.ts`: Barrel export for mascot components.
+
+#### Data Portability & Cache Service (`src/services/backupService.ts`)
+- `src/services/backupService.ts` (re-exported via `src/services/index.ts`): Exports `formatBackupFilename`, `buildBackupPayload`, `serializeBackupData`, `exportAllData`, `validateBackupPayload`, `importAllData`, `clearAICache`, and result interfaces (`ExportBackupResult`, `BackupValidationResult`, `ImportBackupCounts`, `ImportBackupResult`, `ClearAICacheResult`).
+- `src/services/__tests__/backupService.test.ts`: 5 Vitest + `fake-indexeddb` unit tests covering backup filename formatting, full 5-table serialization/restore round-trip preserving UUID relationships, malformed/invalid backup rejection without mutating existing data, AI model cache clearing preserving Workbox precache, and pantry food stock/feed/sick-lockout rules.
+
+#### Top-Level Pages & App Routing (`src/pages/`, `src/App.tsx`)
+- `src/pages/Home.tsx`: Exports `Home` (named + default), `HomeProps` (replaces placeholder `HomePage.tsx`) — Runs schedule-aware decay evaluation on mount (`evaluatePetDecay` -> `petRepo.update`), displays the Mascot Room card (health bar, mood badge, streak, coins, XP, Vacation Shield badge, Quick-Feed pantry action, Sick Revival flow with workout or 10-Min Recovery Quest), and Today's Workout card (auto-matched weekday routine or "Rest Day — Pet is Safe" bonus picker) wired directly to `PreWorkoutSheet`.
+- `src/pages/Shop.tsx`: Exports `Shop` (named + default; replaces placeholder `ShopPage.tsx`) — Live `MascotAvatar` preview header + coin balance, categorized tabs (`Food`, `Gear` with slot sub-filters, `Rooms`, `Shields`), live unowned cosmetic preview/reset, purchase/pantry/equip/unequip/shield-extension actions persisted via `petRepo`.
+- `src/pages/Settings.tsx`: Exports `Settings` (named + default), `SettingsProps` (replaces placeholder `SettingsPage.tsx`) — Instant-save `unit_pref`, `scheduled_days`, and `equipment` editors, JSON Backup Export/Import with confirmation & validation feedback, and 2-step `Clear Cached AI Model` control.
+- `src/App.tsx`: Wired `Home`, `Shop`, and `Settings` into the bottom nav, updated post-onboarding landing tab to `'home'`, shared `handleStartWorkout` with `Home` and `Workouts`, and added backup-import state re-hydration.
+
+### Technical Decisions & Notes
+1. **Repository-Only Backup & Restore:** Added `listAll` and transactional `replaceAllRecords` / `replaceAllWorkoutRecords` helpers to the repository layer so `backupService.ts` preserves all record UUIDs and foreign keys (`session_id`, `routine_id`) without React components ever touching Dexie directly.
+2. **Pantry Food Inventory Without Schema Drift:** Food items stocked for Home Quick-Feed reuse `PetState.owned_item_ids` (counting duplicate food IDs via `countOwnedItem`), preserving full backwards compatibility with `PetState`, existing Phase 3 tests, and sync schemas while supporting both Shop immediate feeding and Home pantry Quick-Feed.
+3. **Selective AI Cache Eviction:** `clearAICache()` disposes active LLM workers first and filters `window.caches.keys()` to evict Transformers.js / ONNX / Hugging Face caches while explicitly skipping `workbox-*` caches so offline PWA precaching remains intact.
+
+---
+
+## V1 MVP Status
+**Phase 7 & V1 MVP Complete.** All 7 planned phases are implemented, verified, and passing TypeScript strict checks, production Vite PWA build, and Vitest unit tests.

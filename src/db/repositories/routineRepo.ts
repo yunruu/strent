@@ -117,6 +117,24 @@ export async function listUnsyncedRoutines(
   return db.routines.filter((routine) => !routine.is_synced).toArray();
 }
 
+export async function listAllRoutines(
+  db: StrentDatabase = strentDb,
+): Promise<Routine[]> {
+  return db.routines.toArray();
+}
+
+export async function replaceAllRoutineRecords(
+  records: Routine[],
+  db: StrentDatabase = strentDb,
+): Promise<void> {
+  await db.transaction('rw', db.routines, async () => {
+    await db.routines.clear();
+    if (records.length > 0) {
+      await db.routines.bulkPut(records);
+    }
+  });
+}
+
 export const routineRepo = {
   create: createRoutine,
   getById: getRoutineById,
@@ -127,4 +145,6 @@ export const routineRepo = {
   softDelete: softDeleteRoutine,
   replaceAll: replaceAllRoutines,
   listUnsynced: listUnsyncedRoutines,
+  listAll: listAllRoutines,
+  replaceAllRecords: replaceAllRoutineRecords,
 };

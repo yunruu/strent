@@ -80,6 +80,29 @@ export async function listUnsyncedPetStates(
   return db.pet_state.filter((pet) => !pet.is_synced).toArray();
 }
 
+export async function listAllPetStates(
+  db: StrentDatabase = strentDb,
+): Promise<PetState[]> {
+  return db.pet_state.toArray();
+}
+
+export async function replaceAllPetRecords(
+  records: PetState[],
+  db: StrentDatabase = strentDb,
+): Promise<void> {
+  await db.transaction('rw', db.pet_state, async () => {
+    await db.pet_state.clear();
+    if (records.length > 0) {
+      await db.pet_state.bulkPut(
+        records.map((record) => ({
+          ...record,
+          health: clampHealth(record.health),
+        })),
+      );
+    }
+  });
+}
+
 export const petRepo = {
   create: createPetState,
   getById: getPetStateById,
@@ -87,4 +110,6 @@ export const petRepo = {
   update: updatePetState,
   softDelete: softDeletePetState,
   listUnsynced: listUnsyncedPetStates,
+  listAll: listAllPetStates,
+  replaceAllRecords: replaceAllPetRecords,
 };

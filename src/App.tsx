@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import type { NavTab } from '@/components/layout/navigation';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
@@ -6,9 +6,9 @@ import type { ActiveWorkoutLaunchConfig } from '@/components/workout/workoutHelp
 import { profileRepo } from '@/db/repositories';
 import { ActiveWorkout } from '@/pages/ActiveWorkout';
 import { History } from '@/pages/History';
-import { HomePage } from '@/pages/HomePage';
-import { SettingsPage } from '@/pages/SettingsPage';
-import { ShopPage } from '@/pages/ShopPage';
+import { Home } from '@/pages/Home';
+import { Settings } from '@/pages/Settings';
+import { Shop } from '@/pages/Shop';
 import { Workouts } from '@/pages/Workouts';
 import { disposeActiveAIWorkers } from '@/services/aiService';
 import type { UserProfile } from '@/types';
@@ -19,26 +19,24 @@ export function App() {
   const [bootState, setBootState] = useState<BootState>('loading');
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutLaunchConfig | null>(null);
+  const [dataVersion, setDataVersion] = useState(0);
+
+  const hydrateProfile = useCallback(async () => {
+    try {
+      const existingProfile: UserProfile | undefined = await profileRepo.getActive();
+      setBootState(existingProfile ? 'ready' : 'onboarding');
+    } catch {
+      setBootState('onboarding');
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function hydrateProfile() {
-      try {
-        const existingProfile: UserProfile | undefined = await profileRepo.getActive();
-        if (cancelled) return;
-        setBootState(existingProfile ? 'ready' : 'onboarding');
-      } catch {
-        if (cancelled) return;
-        setBootState('onboarding');
-      }
-    }
-
     void hydrateProfile();
+  }, [hydrateProfile]);
 
-    return () => {
-      cancelled = true;
-    };
+  const handleStartWorkout = useCallback((config: ActiveWorkoutLaunchConfig) => {
+    disposeActiveAIWorkers();
+    setActiveWorkout(config);
   }, []);
 
   if (bootState === 'loading') {
@@ -60,7 +58,7 @@ export function App() {
     return (
       <OnboardingFlow
         onComplete={() => {
-          setActiveTab('workouts');
+          setActiveTab('home');
           setBootState('ready');
         }}
       />
@@ -81,18 +79,29 @@ export function App() {
 
   return (
     <AppShell activeTab={activeTab} onSelectTab={setActiveTab}>
-      {activeTab === 'home' && <HomePage onNavigate={setActiveTab} />}
+      {activeTab === 'home' && (
+        <Home
+          key={`home-${dataVersion}`}
+          onNavigate={setActiveTab}
+          onStartWorkout={handleStartWorkout}
+        />
+      )}
       {activeTab === 'workouts' && (
         <Workouts
-          onStartWorkout={(config) => {
-            disposeActiveAIWorkers();
-            setActiveWorkout(config);
+          key={`workouts-${dataVersion}`}
+          onStartWorkout={handleStartWorkout}
+        />
+      )}
+      {activeTab === 'history' && <History key={`history-${dataVersion}`} />}
+      {activeTab === 'shop' && <Shop key={`shop-${dataVersion}`} />}
+      {activeTab === 'settings' && (
+        <Settings
+          onDataImported={() => {
+            setDataVersion((prev) => prev + 1);
+            void hydrateProfile();
           }}
         />
       )}
-      {activeTab === 'history' && <History />}
-      {activeTab === 'shop' && <ShopPage />}
-      {activeTab === 'settings' && <SettingsPage />}
     </AppShell>
   );
 }

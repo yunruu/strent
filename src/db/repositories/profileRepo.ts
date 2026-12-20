@@ -72,6 +72,24 @@ export async function listUnsyncedProfiles(
   return db.user_profiles.filter((profile) => !profile.is_synced).toArray();
 }
 
+export async function listAllProfiles(
+  db: StrentDatabase = strentDb,
+): Promise<UserProfile[]> {
+  return db.user_profiles.toArray();
+}
+
+export async function replaceAllProfileRecords(
+  records: UserProfile[],
+  db: StrentDatabase = strentDb,
+): Promise<void> {
+  await db.transaction('rw', db.user_profiles, async () => {
+    await db.user_profiles.clear();
+    if (records.length > 0) {
+      await db.user_profiles.bulkPut(records);
+    }
+  });
+}
+
 export const profileRepo = {
   create: createProfile,
   getById: getProfileById,
@@ -79,4 +97,6 @@ export const profileRepo = {
   update: updateProfile,
   softDelete: softDeleteProfile,
   listUnsynced: listUnsyncedProfiles,
+  listAll: listAllProfiles,
+  replaceAllRecords: replaceAllProfileRecords,
 };

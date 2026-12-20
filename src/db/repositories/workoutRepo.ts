@@ -312,6 +312,35 @@ export async function listUnsyncedLogs(
   return db.exercise_logs.filter((log) => !log.is_synced).toArray();
 }
 
+export async function listAllSessions(
+  db: StrentDatabase = strentDb,
+): Promise<WorkoutSession[]> {
+  return db.workout_sessions.toArray();
+}
+
+export async function listAllLogs(
+  db: StrentDatabase = strentDb,
+): Promise<ExerciseLog[]> {
+  return db.exercise_logs.toArray();
+}
+
+export async function replaceAllWorkoutRecords(
+  sessions: WorkoutSession[],
+  logs: ExerciseLog[],
+  db: StrentDatabase = strentDb,
+): Promise<void> {
+  await db.transaction('rw', db.workout_sessions, db.exercise_logs, async () => {
+    await db.workout_sessions.clear();
+    await db.exercise_logs.clear();
+    if (sessions.length > 0) {
+      await db.workout_sessions.bulkPut(sessions);
+    }
+    if (logs.length > 0) {
+      await db.exercise_logs.bulkPut(logs);
+    }
+  });
+}
+
 export const workoutRepo = {
   createSession,
   getSessionById,
@@ -321,6 +350,7 @@ export const workoutRepo = {
   completeSession,
   softDeleteSession,
   listUnsyncedSessions,
+  listAllSessions,
   addExerciseLog,
   bulkAddExerciseLogs,
   getLogsBySession,
@@ -331,4 +361,6 @@ export const workoutRepo = {
   updateExerciseLog,
   softDeleteExerciseLog,
   listUnsyncedLogs,
+  listAllLogs,
+  replaceAllWorkoutRecords,
 };
