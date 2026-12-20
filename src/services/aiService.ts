@@ -18,6 +18,7 @@ import type {
   RoutineDiffItem,
   RoutineExercise,
   SyncCreateInput,
+  UnitPreference,
   UserProfile,
 } from '@/types';
 
@@ -72,7 +73,7 @@ export type RoutineGenerationProfile = Pick<
   UserProfile,
   'goal' | 'experience' | 'days_per_week' | 'scheduled_days' | 'equipment' | 'injuries'
 > &
-  Partial<Pick<UserProfile, 'gender' | 'age' | 'unit_pref'>>;
+  Partial<Pick<UserProfile, 'gender' | 'age' | 'unit_pref' | 'weight'>>;
 
 interface WorkerInferenceResult {
   text: string;
@@ -461,6 +462,17 @@ function validateGeneratedRoutines(
   return validated;
 }
 
+function formatBodyWeightForPrompt(
+  weight?: number,
+  unitPref: UnitPreference = 'kg',
+): string | null {
+  if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0) {
+    return null;
+  }
+  const normalized = Number(weight.toFixed(1));
+  return `${normalized} ${unitPref}`;
+}
+
 function buildOnboardingPrompts(
   profile: RoutineGenerationProfile,
   candidates: readonly Exercise[],
@@ -468,10 +480,12 @@ function buildOnboardingPrompts(
   const days = Math.max(1, Math.min(7, Math.round(profile.days_per_week)));
   const perDay =
     profile.experience === 'beginner' ? 4 : profile.experience === 'intermediate' ? 5 : 6;
+  const bodyWeight = formatBodyWeightForPrompt(profile.weight, profile.unit_pref ?? 'kg');
 
   const systemPrompt = [
     'You are a strength coach returning STRICT JSON only. No markdown or commentary.',
     'Use ONLY exercise_id values from the provided catalog. Never invent IDs.',
+    'Tailor starting intensity and bodyweight vs. assisted exercise selection to body weight and experience.',
     'Return schema: {"routines":[{"name":"string","exercises":[{"exercise_id":"id","target_sets":3,"target_reps_min":8,"target_reps_max":12,"rest_seconds":90}]}]}',
   ].join(' ');
 
@@ -479,6 +493,7 @@ function buildOnboardingPrompts(
     `Create ${days} workout routines (${perDay} exercises each) for:`,
     `- Goal: ${profile.goal}`,
     `- Experience: ${profile.experience}`,
+    ...(bodyWeight ? [`- Body weight: ${bodyWeight}`] : []),
     `- Equipment: ${profile.equipment.join(', ') || 'bodyweight'}`,
     profile.injuries.trim() ? `- Injuries/Avoid: ${profile.injuries.trim()}` : '- Injuries: none',
     'Allowed exercises (id|muscle|pattern|equipment):',
@@ -543,10 +558,12 @@ function buildRefinePrompts(
   candidates: readonly Exercise[],
 ): { systemPrompt: string; userPrompt: string } {
   const unitPref = userContext.unitPref ?? 'kg';
+  const bodyWeight = formatBodyWeightForPrompt(userContext.weight, unitPref);
   const systemPrompt = [
     'You are a strength coach returning STRICT JSON only. No markdown or commentary.',
     'Use ONLY exercise_id values from the current routine or allowed catalog. Never invent IDs.',
     'Keep deterministic overload weight/rep targets intact; never invent weight math.',
+    'Consider body weight when tailoring bodyweight exercise choices and coaching tips.',
     'Return schema: {"exercises":[{"exercise_id":"id","target_sets":3,"target_reps_min":8,"target_reps_max":12,"rest_seconds":90,"reason":"short reason"}],"coaching_tip":"one concise sentence"}',
   ].join(' ');
 
@@ -565,6 +582,7 @@ function buildRefinePrompts(
 
   const userPrompt = [
     `Routine: ${routine.name}`,
+    ...(bodyWeight ? [`Body weight: ${bodyWeight}`] : []),
     `Active chips: ${userContext.chips.join(', ') || 'none'}`,
     `Unavailable equipment: ${userContext.unavailableEquipment?.join(', ') || 'none'}`,
     `Exercises to swap (busy/unavailable): ${userContext.swapExerciseIds?.join(', ') || 'none'}`,
@@ -736,6 +754,7 @@ function buildFallbackRefinement(
         equipment: userContext.availableEquipment,
         injuries: userContext.injuries ?? '',
         unit_pref: userContext.unitPref ?? 'kg',
+        weight: userContext.weight,
       },
       recentLogsByExercise: userContext.recentLogsByExercise,
     },

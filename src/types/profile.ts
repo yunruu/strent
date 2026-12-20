@@ -22,6 +22,8 @@ export type EquipmentType =
 export interface UserProfile extends SyncMetadata {
   gender: Gender;
   age: number;
+  /** Body weight stored in the user's selected unit_pref (kg or lbs). */
+  weight?: number;
   goal: FitnessGoal;
   experience: ExperienceLevel;
   days_per_week: number;

@@ -23,8 +23,11 @@ import {
   type OnboardingDraft,
   buildProfileInput,
   clampAge,
+  convertBodyWeight,
+  getBodyWeightRange,
   getDefaultScheduledDays,
   matchEquipmentPreset,
+  parseBodyWeightInput,
   toggleEquipmentItem,
   toggleScheduledDay,
 } from '@/components/onboarding/onboardingHelpers';
@@ -155,6 +158,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [direction, setDirection] = useState(1);
   const [draft, setDraft] = useState<OnboardingDraft>(INITIAL_ONBOARDING_DRAFT);
   const [ageInput, setAgeInput] = useState<string>(String(INITIAL_ONBOARDING_DRAFT.age));
+  const [weightInput, setWeightInput] = useState<string>(
+    INITIAL_ONBOARDING_DRAFT.weight !== undefined ? String(INITIAL_ONBOARDING_DRAFT.weight) : '',
+  );
   const [savingProfile, setSavingProfile] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedProfile, setSavedProfile] = useState<UserProfile | null>(null);
@@ -166,11 +172,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     : Math.round(((step + 1) / TOTAL_QUESTION_STEPS) * 100);
 
   const activePreset = matchEquipmentPreset(draft.equipment);
+  const weightRange = getBodyWeightRange(draft.unit_pref);
+  const weightCheck = parseBodyWeightInput(weightInput, draft.unit_pref);
 
   const canAdvance = (() => {
     if (step === 2) return draft.scheduled_days.length > 0;
     if (step === 3) return draft.equipment.length > 0;
-    if (step === 4) return Number.isFinite(draft.age) && draft.age >= 13 && draft.age <= 100;
+    if (step === 4) {
+      return Number.isFinite(draft.age) && draft.age >= 13 && draft.age <= 100 && weightCheck.valid;
+    }
     if (step === 5) return draft.petName.trim().length > 0;
     return true;
   })();
@@ -542,8 +552,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <div className="flex items-start gap-3 rounded-2xl border border-info/25 bg-info/10 p-4 text-xs leading-relaxed text-foreground">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-info" />
                   <p>
-                    <strong className="text-info">Schedule-aware pet protection:</strong> Your
-                    gym buddy rests with you on your rest days!
+                    <strong className="text-info">Pet protection:</strong> Your
+                    pet rests with you on your rest days!
                   </p>
                 </div>
               </div>
@@ -557,7 +567,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <span>Equipment</span>
                   </Badge>
                   <h1 className="text-2xl font-extrabold tracking-tight">
-                    What gear do you have access to?
+                    Select your gear
                   </h1>
                   <p className="text-sm text-muted-foreground">
                     Pick a quick preset or customize individual equipment chips below.
@@ -653,19 +663,18 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <span>About You</span>
                   </Badge>
                   <h1 className="text-2xl font-extrabold tracking-tight">
-                    Units, demographics &amp; joints
+                    Understanding you better
                   </h1>
                   <p className="text-sm text-muted-foreground">
-                    Everything stays stored privately in your browser. Mention any sensitive joints
-                    so Strent filters aggravating movements.
+                    Everything stays stored privately in your browser.
                   </p>
                 </div>
 
                 <Card>
                   <CardContent className="flex flex-col gap-5 pt-5">
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        Preferred Weight Unit
+                        Weight Unit
                       </span>
                       <div className="grid grid-cols-2 gap-2">
                         {(['kg', 'lbs'] as const satisfies readonly UnitPreference[]).map(
@@ -676,7 +685,32 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                                 key={unit}
                                 type="button"
                                 aria-pressed={active}
-                                onClick={() => setDraft((prev) => ({ ...prev, unit_pref: unit }))}
+                                onClick={() => {
+                                  if (draft.unit_pref === unit) return;
+                                  const prevCheck = parseBodyWeightInput(
+                                    weightInput,
+                                    draft.unit_pref,
+                                  );
+                                  if (prevCheck.valid && prevCheck.value !== undefined) {
+                                    const converted = convertBodyWeight(
+                                      prevCheck.value,
+                                      draft.unit_pref,
+                                      unit,
+                                    );
+                                    setWeightInput(String(converted));
+                                    setDraft((prev) => ({
+                                      ...prev,
+                                      unit_pref: unit,
+                                      weight: converted,
+                                    }));
+                                  } else {
+                                    setDraft((prev) => ({
+                                      ...prev,
+                                      unit_pref: unit,
+                                      weight: undefined,
+                                    }));
+                                  }
+                                }}
                                 className={cn(
                                   'min-h-12 rounded-xl border text-sm font-bold transition-colors',
                                   active
@@ -692,7 +726,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       </div>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Gender
                       </span>
@@ -719,7 +753,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       </div>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-3">
                       <label
                         htmlFor="onboarding-age"
                         className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
@@ -780,11 +814,67 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
                     <div className="space-y-2">
                       <label
+                        htmlFor="onboarding-weight"
+                        className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                      >
+                        Body Weight ({draft.unit_pref})
+                      </label>
+                      {!weightCheck.valid && weightCheck.error ? (
+                        <p className="text-xs font-medium text-destructive">{weightCheck.error}</p>
+                      ) : (
+                        <p className="text-[11px] text-muted-foreground">
+                          Determines starting intensity and progressions.
+                        </p>
+                      )}
+                      <div className="relative flex items-center">
+                        <input
+                          id="onboarding-weight"
+                          type="number"
+                          inputMode="decimal"
+                          min={weightRange.min}
+                          max={weightRange.max}
+                          step="0.5"
+                          value={weightInput}
+                          placeholder={draft.unit_pref === 'kg' ? 'e.g. 70' : 'e.g. 155'}
+                          aria-invalid={!weightCheck.valid}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setWeightInput(raw);
+                            const nextCheck = parseBodyWeightInput(raw, draft.unit_pref);
+                            setDraft((prev) => ({
+                              ...prev,
+                              weight: nextCheck.valid ? nextCheck.value : undefined,
+                            }));
+                          }}
+                          onBlur={() => {
+                            const nextCheck = parseBodyWeightInput(weightInput, draft.unit_pref);
+                            if (nextCheck.valid && nextCheck.value !== undefined) {
+                              setWeightInput(String(nextCheck.value));
+                            }
+                          }}
+                          className={cn(
+                            'h-11 w-full rounded-xl border bg-secondary/50 pl-4 pr-14 text-base font-bold tabular-nums text-foreground placeholder:font-normal placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40',
+                            weightCheck.valid
+                              ? 'border-border focus:border-primary'
+                              : 'border-destructive focus:border-destructive',
+                          )}
+                        />
+                        <span className="pointer-events-none absolute right-3.5 text-xs font-bold uppercase text-muted-foreground">
+                          {draft.unit_pref}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label
                         htmlFor="onboarding-injuries"
                         className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
                       >
-                        Injuries or Sensitivities (Optional)
+                        Injuries or Sensitivities
                       </label>
+                      <p className="text-[11px] text-muted-foreground">
+                         Removes aggravating movements accordingly.
+                      </p>
                       <input
                         id="onboarding-injuries"
                         type="text"
@@ -828,10 +918,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <Sparkles className="size-3" />
                     <span>Gym Companion</span>
                   </Badge>
-                  <h1 className="text-2xl font-extrabold tracking-tight">Name your gym buddy</h1>
+                  <h1 className="text-2xl font-extrabold tracking-tight">Name your pet</h1>
                   <p className="text-sm text-muted-foreground">
-                    Your buddy thrives when you hit your scheduled days and earns bonus coins for
-                    every completed workout.
+                    Hitting your schedule keeps your gym buddy happy!
                   </p>
                 </div>
 
@@ -878,7 +967,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       placeholder="Enter a name"
                       className="h-12 w-full rounded-xl border border-border bg-secondary/50 px-4 text-base font-semibold text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40"
                     />
-                    <div className="flex flex-wrap gap-2">
+                    {/* <div className="flex flex-wrap gap-2">
                       {PET_NAME_SUGGESTIONS.map((name) => {
                         const active = draft.petName.trim() === name;
                         return (
@@ -897,7 +986,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                           </button>
                         );
                       })}
-                    </div>
+                    </div> */}
                   </CardContent>
                 </Card>
 

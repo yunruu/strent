@@ -301,3 +301,11 @@
 
 ## V1 MVP Status
 **Phase 7 & V1 MVP Complete.** All 7 planned phases are implemented, verified, and passing TypeScript strict checks, production Vite PWA build, and Vitest unit tests.
+
+---
+
+## Post-MVP Enhancement: User Profile Body Weight (`UserProfile.weight`)
+- **Data Model & Backup (`src/types/profile.ts`, `src/types/ai.ts`, `src/services/backupService.ts`):** Added optional `weight?: number` to `UserProfile` (stored in the user's active `unit_pref`, backwards-compatible with existing IndexedDB records and JSON backups without a Dexie schema bump) and `weight?: UserProfile['weight']` to `RefineWorkoutContext`.
+- **Onboarding & Settings (`src/components/onboarding/onboardingHelpers.ts`, `OnboardingFlow.tsx`, `RoutineGenerationStep.tsx`, `src/pages/Settings.tsx`):** Added body weight validation (`30–300 kg` / `66–660 lbs`), unit conversion on `unit_pref` toggle, onboarding input persisted via `profileRepo`, and Preferences editability in Settings.
+- **AI & Fallback Personalization (`src/services/aiService.ts`, `src/engine/fallbackSwap.ts`, `src/components/workout/PreWorkoutSheet.tsx`):** Injected formatted body weight (`<value> <unit>`) into `generateInitialRoutines` and `refineWorkout` prompts, wired `profile.weight` from `PreWorkoutSheet`, and lightly informed deterministic fallback exercise scoring and bodyweight rep/rest targets.
+- **Tests:** Added Vitest coverage in `src/services/__tests__/aiService.test.ts`, `src/components/onboarding/onboardingHelpers.test.ts`, and `src/engine/fallbackSwap.test.ts`.

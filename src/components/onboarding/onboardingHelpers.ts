@@ -20,6 +20,7 @@ export interface OnboardingDraft {
   equipment: EquipmentType[];
   gender: Gender;
   age: number;
+  weight?: number;
   unit_pref: UnitPreference;
   injuries: string;
   petName: string;
@@ -104,6 +105,56 @@ export function clampAge(age: number): number {
   return Math.max(13, Math.min(100, Math.round(age)));
 }
 
+const KG_TO_LBS = 2.2046226218;
+
+const BODY_WEIGHT_LIMITS: Record<UnitPreference, { min: number; max: number }> = {
+  kg: { min: 30, max: 300 },
+  lbs: { min: 66, max: 660 },
+};
+
+export function getBodyWeightRange(unit: UnitPreference): { min: number; max: number } {
+  return BODY_WEIGHT_LIMITS[unit];
+}
+
+export function roundBodyWeight(weight: number): number {
+  return Math.round(weight * 10) / 10;
+}
+
+export function isValidBodyWeight(weight: number, unit: UnitPreference): boolean {
+  const { min, max } = BODY_WEIGHT_LIMITS[unit];
+  return Number.isFinite(weight) && weight >= min && weight <= max;
+}
+
+export function parseBodyWeightInput(
+  raw: string,
+  unit: UnitPreference,
+): { valid: boolean; value?: number; error?: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { valid: true, value: undefined };
+  }
+  const parsed = Number(trimmed);
+  const { min, max } = BODY_WEIGHT_LIMITS[unit];
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+    return {
+      valid: false,
+      error: `Enter a body weight between ${min} and ${max} ${unit}.`,
+    };
+  }
+  return { valid: true, value: roundBodyWeight(parsed) };
+}
+
+export function convertBodyWeight(
+  weight: number,
+  from: UnitPreference,
+  to: UnitPreference,
+): number {
+  if (from === to) return roundBodyWeight(weight);
+  const converted = from === 'kg' ? weight * KG_TO_LBS : weight / KG_TO_LBS;
+  const { min, max } = BODY_WEIGHT_LIMITS[to];
+  return roundBodyWeight(Math.max(min, Math.min(max, converted)));
+}
+
 export function buildProfileInput(
   draft: OnboardingDraft,
 ): SyncCreateInput<UserProfile> {
@@ -113,10 +164,15 @@ export function buildProfileInput(
   const safeScheduled = scheduled.length > 0 ? scheduled : [1, 3, 5];
   const safeEquipment: EquipmentType[] =
     draft.equipment.length > 0 ? [...new Set(draft.equipment)] : ['bodyweight'];
+  const validWeight =
+    draft.weight !== undefined && isValidBodyWeight(draft.weight, draft.unit_pref)
+      ? roundBodyWeight(draft.weight)
+      : undefined;
 
   return {
     gender: draft.gender,
     age: clampAge(draft.age),
+    ...(validWeight !== undefined ? { weight: validWeight } : {}),
     goal: draft.goal,
     experience: draft.experience,
     days_per_week: safeScheduled.length,
