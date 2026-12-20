@@ -552,8 +552,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <div className="flex items-start gap-3 rounded-2xl border border-info/25 bg-info/10 p-4 text-xs leading-relaxed text-foreground">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-info" />
                   <p>
-                    <strong className="text-info">Schedule-aware pet protection:</strong> Your
-                    gym buddy rests with you on your rest days!
+                    <strong className="text-info">Pet protection:</strong> Your
+                    pet rests with you on your rest days!
                   </p>
                 </div>
               </div>
@@ -567,7 +567,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <span>Equipment</span>
                   </Badge>
                   <h1 className="text-2xl font-extrabold tracking-tight">
-                    What gear do you have access to?
+                    Select your gear
                   </h1>
                   <p className="text-sm text-muted-foreground">
                     Pick a quick preset or customize individual equipment chips below.
@@ -663,11 +663,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <span>About You</span>
                   </Badge>
                   <h1 className="text-2xl font-extrabold tracking-tight">
-                    Units, demographics &amp; joints
+                    Understanding you better
                   </h1>
                   <p className="text-sm text-muted-foreground">
-                    Everything stays stored privately in your browser. Mention any sensitive joints
-                    so Strent filters aggravating movements.
+                    Everything stays stored privately in your browser.
                   </p>
                 </div>
 
@@ -675,7 +674,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   <CardContent className="flex flex-col gap-5 pt-5">
                     <div className="space-y-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        Preferred Weight Unit
+                        Weight Unit
                       </span>
                       <div className="grid grid-cols-2 gap-2">
                         {(['kg', 'lbs'] as const satisfies readonly UnitPreference[]).map(
@@ -820,6 +819,13 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       >
                         Body Weight ({draft.unit_pref})
                       </label>
+                      {!weightCheck.valid && weightCheck.error ? (
+                        <p className="text-xs font-medium text-destructive">{weightCheck.error}</p>
+                      ) : (
+                        <p className="text-[11px] text-muted-foreground">
+                          Determines starting intensity and progressions.
+                        </p>
+                      )}
                       <div className="relative flex items-center">
                         <input
                           id="onboarding-weight"
@@ -857,14 +863,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                           {draft.unit_pref}
                         </span>
                       </div>
-                      {!weightCheck.valid && weightCheck.error ? (
-                        <p className="text-xs font-medium text-destructive">{weightCheck.error}</p>
-                      ) : (
-                        <p className="text-[11px] text-muted-foreground">
-                          Optional ({weightRange.min}–{weightRange.max} {draft.unit_pref}) — helps
-                          tailor starting intensity and bodyweight progressions.
-                        </p>
-                      )}
                     </div>
 
                     <div className="space-y-2">
@@ -872,8 +870,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                         htmlFor="onboarding-injuries"
                         className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
                       >
-                        Injuries or Sensitivities (Optional)
+                        Injuries or Sensitivities
                       </label>
+                      <p className="text-[11px] text-muted-foreground">
+                         Removes aggravating movements accordingly.
+                      </p>
                       <input
                         id="onboarding-injuries"
                         type="text"
