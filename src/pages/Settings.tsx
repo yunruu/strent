@@ -266,18 +266,18 @@ export function Settings({ onDataImported }: SettingsProps) {
       {/* Preferences Card */}
       {profile && (
         <Card className="border-border/90">
-          <CardHeader className="pb-5">
+          <CardHeader className="border-b border-border/90 py-4">
             <div className="flex items-center gap-2">
               <Scale className="size-4 text-primary" />
               <CardTitle className="text-base font-extrabold">
                 Training Preferences
               </CardTitle>
             </div>
+          </CardHeader>
+          <CardContent className="space-y-5 pt-4">
             {/* <CardDescription>
               Changes apply immediately.
             </CardDescription> */}
-          </CardHeader>
-          <CardContent className="space-y-5">
             {/* Unit Toggle */}
             <div className="space-y-2 pb-2">
               <div className="flex items-center gap-1.5">
@@ -405,18 +405,18 @@ export function Settings({ onDataImported }: SettingsProps) {
 
       {/* Data Portability Card */}
       <Card className="border-border/90">
-        <CardHeader className="pb-3">
+        <CardHeader className="border-b border-border/90 py-4">
           <div className="flex items-center gap-2">
             <HardDrive className="size-4 text-primary" />
             <CardTitle className="text-base font-extrabold">
               Data Portability
             </CardTitle>
           </div>
+        </CardHeader>
+        <CardContent className="space-y-3 pt-4">
           <CardDescription>
             Export or restore your profile, routines, workout history, and pet as local JSON.
           </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
           <input
             ref={fileInputRef}
             type="file"
@@ -494,18 +494,18 @@ export function Settings({ onDataImported }: SettingsProps) {
 
       {/* AI Model Cache Card */}
       <Card className="border-border/90">
-        <CardHeader className="pb-3">
+        <CardHeader className="border-b border-border/90 py-4">
           <div className="flex items-center gap-2">
             <Cpu className="size-4 text-primary" />
             <CardTitle className="text-base font-extrabold">
               Local AI Model Cache
             </CardTitle>
           </div>
+        </CardHeader>
+        <CardContent className="space-y-3 pt-4">
           <CardDescription>
             Quantized on-device LLM weights (~350–500 MB) are cached in your browser after first download.
           </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
           {!confirmClearAI ? (
             <Button
               type="button"
