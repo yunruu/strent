@@ -6,7 +6,7 @@ Strent is a 100% free, mobile-first, local-first workout Progressive Web App (PW
 Core architectural constraints:
 - **Zero-Cost / Local-First V1:** No required backend or paid APIs. All state lives in browser IndexedDB (`dexie`), and all AI inference executes locally in a dedicated Web Worker using quantized Hugging Face weights.
 - **Sync-Ready Persistence:** Every database record uses client-generated UUIDs (`crypto.randomUUID()`) and sync metadata (`updated_at`, `deleted_at`, `is_synced`), isolated behind repositories so a free-tier backend (e.g., Supabase) can be attached without modifying UI components.
-- **Mobile-First Gym Ergonomics:** High-contrast dark-first palette (`#09090b` obsidian canvas, `#a3e635` electric lime primary accent), large thumb-reachable tap targets (min 44px), `env(safe-area-inset-*)` support, and a fixed bottom tab navigation bar on mobile that scales cleanly to desktop viewports.
+- **Mobile-First Gym Ergonomics:** High-contrast dark-first palette (`#09090b` obsidian canvas, `#8a8aff` periwinkle indigo primary accent), large thumb-reachable tap targets (min 44px), `env(safe-area-inset-*)` support, and a fixed bottom tab navigation bar on mobile that scales cleanly to desktop viewports.
 
 ## 2. Tech Stack
 - **Build & UI:** Vite 6, React 19, TypeScript (strict mode), Tailwind CSS v4 (`@tailwindcss/vite`), shadcn/ui primitives (`@radix-ui/react-slot`, `class-variance-authority`, `clsx`, `tailwind-merge`), `lucide-react`, `framer-motion`.
