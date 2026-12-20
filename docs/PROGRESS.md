@@ -1,9 +1,9 @@
 # Strent Build Progress
 
 ## Current Status
-- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine); Phase 4 — In-Browser LLM Web Worker & AI Service; Phase 5 — Curated Onboarding & Routine Management
-- **Active Branch:** `feat/phase-5-onboarding-routines` (branched from `main`)
-- **Next Phase:** Phase 6 — Pre-Workout AI Check-in Sheet & Active Workout Logger
+- **Completed:** Phase 1 — Project Scaffolding, PWA & Design System; Phase 2 — Sync-Ready Data Layer & Bundled Libraries; Phase 3 — Deterministic Engines (Overload, Fallback Swapper, Pet State Machine); Phase 4 — In-Browser LLM Web Worker & AI Service; Phase 5 — Curated Onboarding & Routine Management; Phase 6 — Pre-Workout Check-in, Active Workout Logger, History & Theme Update
+- **Active Branch:** `feat/phase-6-workout-logger-history-theme` (branched from `main`)
+- **Next Phase:** Phase 7 — Layered 2D SVG Mascot Room, Shop UI & Settings/Backup Tab
 
 ---
 
@@ -219,7 +219,49 @@
 
 ---
 
+## Phase 6: Pre-Workout Check-in, Active Workout Logger, History & Theme Update (COMPLETE)
+
+### Verification Gate
+- `npm run typecheck` (`./node_modules/.bin/tsc --noEmit`): PASS (0 errors)
+- `npm run build`: PASS (clean Vite + PWA build)
+- `npm test`: PASS (Vitest 3.2.7; 11 test files, 55 tests passed)
+
+### Completed Files & Exports
+
+#### Global Theme Color Update (`#A3E635` → `#8A8AFF`)
+- `src/index.css`: Updated `--primary` and `--ring` CSS variables from `#a3e635` to `#8a8aff`; kept `--primary-foreground: #09090b` (WCAG 6.78:1 contrast ratio vs `#8A8AFF`, compared to 2.93:1 for white).
+- `public/icons/icon.svg`: Updated vector dumbbell plate accent fills from `#A3E635` to `#8A8AFF`.
+- `docs/ARCHITECTURE.md`: Updated primary accent documentation to `#8a8aff`.
+
+#### Repository, Engine & AI Service Enhancements
+- `src/db/repositories/workoutRepo.ts`: Added `listCompletedLogsForExercise(exerciseId, db)` and `listAllCompletedLogs(db)` (exported on `workoutRepo`) for full PR baseline lookup and History aggregation without direct Dexie imports in UI.
+- `src/db/repositories/routineRepo.ts`: Added `listRoutineNamesMap(db)` (exported as `routineRepo.listNamesMap`) so History preserves routine names even after a routine is soft-deleted.
+- `src/types/ai.ts`, `src/engine/fallbackSwap.ts`: Added optional `swap_exercise_ids` / `swapExerciseIds` so tapping specific exercises in Pre-Workout Check-in replaces only those exercises while preferring alternate equipment.
+- `src/services/aiService.ts`: Added `AbortSignal` support on `AIServiceOptions`, active worker registry, and exported `disposeActiveAIWorkers()` to guarantee immediate `DISPOSE` + `worker.terminate()` before entering `ActiveWorkout`.
+
+#### Pre-Workout Check-in & Active Workout Components (`src/components/workout/`)
+- `src/components/workout/workoutHelpers.ts`: `ActiveWorkoutLaunchConfig`, `WorkoutSetDraft`, `ExerciseHistoryBaseline`, `ActiveExerciseDraft`, `ExercisePersonalRecord`, `estimateOneRepMax`, `parseNumericInput`, `parseOptionalRpe`, `formatWeightNumber`, `formatPreviousSetLabel`, `buildHistoryBaseline`, `recomputeExercisePrFlags`, `createNextSetDraft`, `buildInitialExerciseDraft`, `calculateDraftTotalVolume`, `countDraftCompletedSets`, `countDraftPrs`, `extractSuggestedWeightsFromDiffs`, `formatElapsedTimer`, `formatDurationShort`, `formatVolume`, `derivePersonalRecords`, `groupLogsByExerciseOrder`.
+- `src/components/workout/PreWorkoutSheet.tsx`: `PreWorkoutSheet`, `PreWorkoutSheetProps` — Mobile-first bottom sheet wired to `Workouts.tsx` with instant `Start Workout As-Is`, expandable `Adjust / Analyze Progress` quick-tap chips (`Suggest Progressive Overload`, `Swap Unavailable Equipment` with per-exercise tap picker, `Low Energy / Short on Time`), optional custom note, live local LLM download/inference progress with instant rules fallback, and structured diff preview + 1-sentence coaching tip (`Accept & Start` / `Keep Original`).
+- `src/components/workout/RestTimerBanner.tsx`: `RestTimerBanner`, `RestTimerState`, `RestTimerBannerProps` — Sticky wall-clock rest countdown banner with `-15s`, `+15s`, and `Skip` controls.
+- `src/components/workout/ExerciseLogCard.tsx`: `ExerciseLogCard`, `ExerciseLogCardProps` — Thumb-ergonomic set logging card with `Previous` reference, `Weight` (`kg`/`lbs`), `Reps`, optional `RPE`, large `✓` toggle, inline `Swap`, `+ Add Set`, and animated `PR` trophy badge.
+- `src/components/workout/WorkoutSummaryModal.tsx`: `WorkoutSummaryModal`, `PrHighlight`, `WorkoutSummaryData`, `WorkoutSummaryModalProps` — Post-workout celebration modal displaying duration, volume, completed sets, PR highlights, and mascot coins/XP/streak/health rewards.
+- `src/components/workout/index.ts`: Barrel export for all workout session components and helpers.
+- `src/components/workout/workoutHelpers.test.ts`: 4 unit & `fake-indexeddb` tests covering Epley 1RM, weight/1RM/bodyweight PR recomputation, History PR aggregation, targeted exercise swaps, abortable worker disposal, and end-to-end workout + pet reward persistence.
+
+#### Top-Level Pages & App Routing
+- `src/pages/ActiveWorkout.tsx`: `ActiveWorkout` (named + default export) — Full-screen logger hiding bottom nav, with live elapsed timer, total volume counter, instant PR detection, auto-starting rest timer, inline smart swap / catalog picker, cancel confirmation, and workout + pet reward persistence via `workoutRepo` and `petRepo`.
+- `src/pages/History.tsx`: `History` (named + default export; replaces placeholder `src/pages/HistoryPage.tsx`) — Top stats summary (total workouts, volume, streak), compact Personal Records section derived from `exercise_logs`, reverse-chronological past sessions feed with PR badges, and expandable session detail modal with soft-delete confirmation.
+- `src/pages/Workouts.tsx` & `src/App.tsx`: Replaced Phase 5 `Start Workout` stub with `PreWorkoutSheet`, wired `ActiveWorkout` full-screen route (calling `disposeActiveAIWorkers()` before mount), and wired `History` into the `history` tab.
+
+### Technical Decisions & Notes
+1. **Contrast Verification for `#8A8AFF`:** Computed WCAG relative luminance for `#8A8AFF` (`L ≈ 0.308`); dark ink `#09090B` yields **6.78:1** contrast (WCAG AA+ / AAA large) vs. `#FFFFFF` at 2.93:1 (fails AA), so `--primary-foreground` remains `#09090b`.
+2. **Zero-RAM LLM Teardown Guarantee:** `aiService.ts` tracks active workers in a module set and exposes `disposeActiveAIWorkers()`, invoked on sheet close, abort, instant fallback, `Workouts -> ActiveWorkout` handoff, and `ActiveWorkout` mount so zero LLM buffers persist during logging.
+3. **Wall-Clock Timers:** Both the active workout elapsed timer and the auto-starting rest timer compute remaining/elapsed time against `Date.now()` timestamps rather than incrementing tick counters, preventing drift when mobile browsers throttle background timers.
+
+---
+
 ## Next Phase To Execute
-**Phase 6: Pre-Workout AI Check-in Sheet & Active Workout Logger**
-- Build the Pre-Workout Check-in sheet (`src/components/workout/`) wired to `Start Workout` on `Workouts` cards, integrating `calculateRoutineOverload` and `refineWorkout` with diff preview and 1-sentence coaching cue.
-- Build the one-handed Active Workout Logger with set/rep/weight/RPE inputs, automatic rest timer, PR detection, and completion summary that persists sessions/logs via `workoutRepo` and applies pet rewards via `petRepo`.
+**Phase 7: Layered 2D SVG Mascot Room, Shop UI & Settings/Backup Tab**
+- Build the layered 2D SVG Mascot (`src/components/mascot/`) with mood states (`thriving`, `hungry`, `tired`, `sick`), equipped cosmetics, app-launch decay evaluation via `petStateMachine.ts`, and 10-min Recovery Quest flow on `HomePage`.
+- Build the Shop UI (`src/pages/ShopPage.tsx`) backed by `shopItems.json` and `petStateMachine` purchase/equip rules (food, cosmetics, 3-day Vacation Shield).
+- Build the Settings & Local JSON Export/Import Backup tab (`src/pages/SettingsPage.tsx` + `src/services/backupService.ts`).
