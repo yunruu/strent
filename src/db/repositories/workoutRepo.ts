@@ -246,6 +246,66 @@ export async function softDeleteExerciseLog(
   return true;
 }
 
+export async function listCompletedLogsForExercise(
+  exerciseId: string,
+  db: StrentDatabase = strentDb,
+): Promise<ExerciseLog[]> {
+  const logs = await db.exercise_logs
+    .where('exercise_id')
+    .equals(exerciseId)
+    .filter((log) => log.deleted_at === null && log.is_completed)
+    .toArray();
+
+  if (logs.length === 0) return [];
+
+  const sessionIds = [...new Set(logs.map((log) => log.session_id))];
+  const sessions = await db.workout_sessions.bulkGet(sessionIds);
+  const completedSessionTime = new Map<string, string>();
+
+  for (const session of sessions) {
+    if (session && session.deleted_at === null && session.completed_at !== null) {
+      completedSessionTime.set(session.id, session.completed_at);
+    }
+  }
+
+  return logs
+    .filter((log) => completedSessionTime.has(log.session_id))
+    .sort((a, b) => {
+      const timeDiff = (completedSessionTime.get(b.session_id) ?? '').localeCompare(
+        completedSessionTime.get(a.session_id) ?? '',
+      );
+      return timeDiff !== 0 ? timeDiff : a.set_number - b.set_number;
+    });
+}
+
+export async function listAllCompletedLogs(
+  db: StrentDatabase = strentDb,
+): Promise<ExerciseLog[]> {
+  const completedSessions = await listCompletedSessions(undefined, db);
+  if (completedSessions.length === 0) return [];
+
+  const sessionTime = new Map<string, string>();
+  for (const session of completedSessions) {
+    if (session.completed_at) {
+      sessionTime.set(session.id, session.completed_at);
+    }
+  }
+
+  const logs = await db.exercise_logs
+    .filter(
+      (log) =>
+        log.deleted_at === null && log.is_completed && sessionTime.has(log.session_id),
+    )
+    .toArray();
+
+  return logs.sort((a, b) => {
+    const timeDiff = (sessionTime.get(b.session_id) ?? '').localeCompare(
+      sessionTime.get(a.session_id) ?? '',
+    );
+    return timeDiff !== 0 ? timeDiff : a.set_number - b.set_number;
+  });
+}
+
 export async function listUnsyncedLogs(
   db: StrentDatabase = strentDb,
 ): Promise<ExerciseLog[]> {
@@ -266,6 +326,8 @@ export const workoutRepo = {
   getLogsBySession,
   getRecentLogsForExercise,
   getBestSetForExercise,
+  listCompletedLogsForExercise,
+  listAllCompletedLogs,
   updateExerciseLog,
   softDeleteExerciseLog,
   listUnsyncedLogs,

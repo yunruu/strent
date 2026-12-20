@@ -22,6 +22,7 @@ export interface PreWorkoutAdjustmentRequest {
   routine: Routine;
   chips: AdjustmentChip[];
   unavailable_equipment?: EquipmentType[];
+  swap_exercise_ids?: string[];
   note?: string;
 }
 
@@ -92,6 +93,7 @@ export interface RefineWorkoutContext {
   chips: AdjustmentChip[];
   availableEquipment: EquipmentType[];
   unavailableEquipment?: EquipmentType[];
+  swapExerciseIds?: string[];
   injuries?: string;
   unitPref?: UserProfile['unit_pref'];
   note?: string;

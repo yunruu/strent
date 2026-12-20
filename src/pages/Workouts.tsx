@@ -1,4 +1,3 @@
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calendar,
   ChevronRight,
@@ -6,9 +5,10 @@ import {
   Pencil,
   Play,
   Plus,
-  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { PreWorkoutSheet } from '@/components/workout/PreWorkoutSheet';
+import type { ActiveWorkoutLaunchConfig } from '@/components/workout/workoutHelpers';
 import { RoutineEditor } from '@/components/workouts/RoutineEditor';
 import {
   getNextAvailableDayIndex,
@@ -31,11 +31,15 @@ import type { Routine } from '@/types';
 
 type EditorTarget = { mode: 'create' } | { mode: 'edit'; routine: Routine } | null;
 
-export function Workouts() {
+export interface WorkoutsProps {
+  onStartWorkout: (config: ActiveWorkoutLaunchConfig) => void;
+}
+
+export function Workouts({ onStartWorkout }: WorkoutsProps) {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [loading, setLoading] = useState(true);
   const [editorTarget, setEditorTarget] = useState<EditorTarget>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [checkInRoutine, setCheckInRoutine] = useState<Routine | null>(null);
 
   const loadRoutines = useCallback(async () => {
     setLoading(true);
@@ -51,16 +55,8 @@ export function Workouts() {
     void loadRoutines();
   }, [loadRoutines]);
 
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = window.setTimeout(() => setToastMessage(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [toastMessage]);
-
   const handleStartWorkout = (routine: Routine) => {
-    setToastMessage(
-      `Ready for "${routine.name}" — Pre-Workout Check-in & Active Logger arrive in Phase 6.`,
-    );
+    setCheckInRoutine(routine);
   };
 
   if (editorTarget) {
@@ -97,28 +93,6 @@ export function Workouts() {
           <span>New Routine</span>
         </Button>
       </div>
-
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            role="status"
-            className="flex items-start justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/12 px-4 py-3 text-xs font-medium text-foreground"
-          >
-            <span className="leading-relaxed">{toastMessage}</span>
-            <button
-              type="button"
-              aria-label="Dismiss message"
-              onClick={() => setToastMessage(null)}
-              className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {loading ? (
         <div className="flex flex-col gap-3">
@@ -254,6 +228,14 @@ export function Workouts() {
           })}
         </div>
       )}
+      <PreWorkoutSheet
+        routine={checkInRoutine}
+        onClose={() => setCheckInRoutine(null)}
+        onStartWorkout={(config) => {
+          setCheckInRoutine(null);
+          onStartWorkout(config);
+        }}
+      />
     </div>
   );
 }

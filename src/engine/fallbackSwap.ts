@@ -494,9 +494,12 @@ export function applyDeterministicAdjustment(
     recentLogsByExercise?: Map<string, ExerciseLog[]>;
   },
 ): PreWorkoutAdjustmentResult {
-  const { routine, chips, unavailable_equipment = [] } = request;
+  const { routine, chips, unavailable_equipment = [], swap_exercise_ids = [] } = request;
   const unavailableSet = new Set<EquipmentType>(unavailable_equipment);
-  const wantsSwap = chips.includes('swap_equipment') && unavailableSet.size > 0;
+  const swapExerciseSet = new Set<string>(swap_exercise_ids);
+  const wantsSwap =
+    chips.includes('swap_equipment') &&
+    (unavailableSet.size > 0 || swapExerciseSet.size > 0);
   const wantsOverload = chips.includes('progressive_overload');
   const wantsLowEnergy = chips.includes('low_energy');
 
@@ -516,14 +519,31 @@ export function applyDeterministicAdjustment(
 
     const catalogItem = getExerciseById(item.exercise_id);
 
-    // 1. Equipment swap if exercise relies on unavailable gear
-    if (wantsSwap && catalogItem && unavailableSet.has(catalogItem.equipment)) {
-      const replacement = findReplacementExercise(item.exercise_id, {
+    // 1. Equipment swap if exercise was explicitly tapped or relies on unavailable gear
+    const shouldSwapByGear = catalogItem !== undefined && unavailableSet.has(catalogItem.equipment);
+    const shouldSwapBySelection = swapExerciseSet.has(item.exercise_id);
+
+    if (wantsSwap && catalogItem && (shouldSwapByGear || shouldSwapBySelection)) {
+      const excludeIds = [...usedExerciseIds, ...routine.exercises.map((e) => e.exercise_id)];
+      const blockedForThis = shouldSwapBySelection
+        ? [...new Set<EquipmentType>([...unavailable_equipment, catalogItem.equipment])]
+        : unavailable_equipment;
+
+      let replacement = findReplacementExercise(item.exercise_id, {
         availableEquipment: context.profile.equipment,
-        unavailableEquipment: unavailable_equipment,
-        excludeIds: [...usedExerciseIds, ...routine.exercises.map((e) => e.exercise_id)],
+        unavailableEquipment: blockedForThis,
+        excludeIds,
         injuries: context.profile.injuries,
       });
+
+      if (!replacement && shouldSwapBySelection) {
+        replacement = findReplacementExercise(item.exercise_id, {
+          availableEquipment: context.profile.equipment,
+          unavailableEquipment: unavailable_equipment,
+          excludeIds,
+          injuries: context.profile.injuries,
+        });
+      }
 
       if (replacement) {
         current = { ...current, exercise_id: replacement.id };

@@ -43,6 +43,29 @@ export interface AIServiceOptions {
   timeoutMs?: number;
   modelId?: string;
   createWorker?: () => WorkerLike;
+  signal?: AbortSignal;
+}
+
+const activeWorkers = new Set<WorkerLike>();
+
+/**
+ * Disposes and terminates any in-flight LLM Web Worker so zero model RAM
+ * remains allocated when entering the Active Workout Logger.
+ */
+export function disposeActiveAIWorkers(): void {
+  for (const worker of activeWorkers) {
+    try {
+      worker.postMessage({ command: 'DISPOSE', id: createRequestId() });
+    } catch {
+      // Ignore postMessage failures on already closing workers.
+    }
+    try {
+      worker.terminate();
+    } catch {
+      // Ignore terminate failures.
+    }
+  }
+  activeWorkers.clear();
 }
 
 export type RoutineGenerationProfile = Pick<
@@ -81,7 +104,12 @@ async function runWorkerInference(
   onProgress?: (progress: LLMWorkerProgress) => void,
   options?: AIServiceOptions,
 ): Promise<WorkerInferenceResult> {
+  if (options?.signal?.aborted) {
+    throw new Error('LLM inference aborted.');
+  }
+
   const worker = options?.createWorker ? options.createWorker() : createDefaultWorker();
+  activeWorkers.add(worker);
   const timeoutMs = options?.timeoutMs ?? DEFAULT_INFERENCE_TIMEOUT_MS;
   const requestId = createRequestId();
 
@@ -92,6 +120,8 @@ async function runWorkerInference(
       clearTimeout(timer);
       worker.removeEventListener('message', handleMessage);
       worker.removeEventListener('error', handleError);
+      options?.signal?.removeEventListener('abort', handleAbort);
+      activeWorkers.delete(worker);
       if (sendDispose) {
         try {
           worker.postMessage({ command: 'DISPOSE', id: requestId });
@@ -118,6 +148,10 @@ async function runWorkerInference(
       settled = true;
       cleanup(sendDispose);
       reject(reason);
+    };
+
+    const handleAbort = () => {
+      finishReject(new Error('LLM inference aborted.'), true);
     };
 
     const handleMessage = (event: MessageEvent<LLMWorkerResponse>) => {
@@ -152,6 +186,7 @@ async function runWorkerInference(
 
     worker.addEventListener('message', handleMessage);
     worker.addEventListener('error', handleError);
+    options?.signal?.addEventListener('abort', handleAbort, { once: true });
 
     try {
       worker.postMessage({
@@ -532,6 +567,7 @@ function buildRefinePrompts(
     `Routine: ${routine.name}`,
     `Active chips: ${userContext.chips.join(', ') || 'none'}`,
     `Unavailable equipment: ${userContext.unavailableEquipment?.join(', ') || 'none'}`,
+    `Exercises to swap (busy/unavailable): ${userContext.swapExerciseIds?.join(', ') || 'none'}`,
     userContext.injuries?.trim() ? `Injuries: ${userContext.injuries.trim()}` : 'Injuries: none',
     userContext.note?.trim() ? `User note: ${userContext.note.trim()}` : 'User note: none',
     'Current exercises (id|muscle|equipment|setsxreps|rest):',
@@ -551,6 +587,7 @@ function validateRefinedWorkout(
   overloadSuggestions: readonly OverloadRecommendation[],
   allowedSwapIds: ReadonlySet<string>,
   unavailableEquipment: ReadonlySet<EquipmentType>,
+  swapExerciseIds: ReadonlySet<string>,
 ): PreWorkoutAdjustmentResult | null {
   if (!isPlainObject(parsed) || !Array.isArray(parsed.exercises)) {
     return null;
@@ -583,8 +620,9 @@ function validateRefinedWorkout(
       return null;
     }
 
-    // Reject if the model returned an exercise requiring unavailable equipment.
-    if (unavailableEquipment.has(catalogEx.equipment)) {
+    // Reject if the model returned an exercise requiring unavailable equipment
+    // or failed to replace an explicitly requested swap exercise.
+    if (unavailableEquipment.has(catalogEx.equipment) || swapExerciseIds.has(exerciseId)) {
       return null;
     }
 
@@ -690,6 +728,7 @@ function buildFallbackRefinement(
       routine,
       chips: userContext.chips,
       unavailable_equipment: userContext.unavailableEquipment,
+      swap_exercise_ids: userContext.swapExerciseIds,
       note: userContext.note,
     },
     {
@@ -777,6 +816,7 @@ export async function refineWorkout(
   options?: AIServiceOptions,
 ): Promise<PreWorkoutAdjustmentResult> {
   const unavailableSet = new Set<EquipmentType>(userContext.unavailableEquipment ?? []);
+  const swapExerciseSet = new Set<string>(userContext.swapExerciseIds ?? []);
   const filteredCandidates = filterExercisesForEquipment(userContext.availableEquipment, {
     unavailableEquipment: userContext.unavailableEquipment,
     injuries: userContext.injuries,
@@ -819,6 +859,7 @@ export async function refineWorkout(
       overloadSuggestions,
       allowedSwapIds,
       unavailableSet,
+      swapExerciseSet,
     );
 
     if (validated) {

@@ -100,6 +100,17 @@ export async function replaceAllRoutines(
   });
 }
 
+export async function listRoutineNamesMap(
+  db: StrentDatabase = strentDb,
+): Promise<Record<string, string>> {
+  const all = await db.routines.toArray();
+  const names: Record<string, string> = {};
+  for (const routine of all) {
+    names[routine.id] = routine.name;
+  }
+  return names;
+}
+
 export async function listUnsyncedRoutines(
   db: StrentDatabase = strentDb,
 ): Promise<Routine[]> {
@@ -110,6 +121,7 @@ export const routineRepo = {
   create: createRoutine,
   getById: getRoutineById,
   list: listRoutines,
+  listNamesMap: listRoutineNamesMap,
   getByDayIndex: getRoutineByDayIndex,
   update: updateRoutine,
   softDelete: softDeleteRoutine,
