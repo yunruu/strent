@@ -125,7 +125,7 @@ export function ExerciseLogCard({
               </div>
 
               <span className="truncate text-xs tabular-nums text-muted-foreground">
-                {set.previousLabel ?? '—'}
+                {set.previousLabel ?? '-'}
               </span>
 
               <input
@@ -169,7 +169,7 @@ export function ExerciseLogCard({
                 onChange={(e) =>
                   onUpdateSetField(exercise.uid, set.id, 'rpe', e.target.value)
                 }
-                placeholder="—"
+                placeholder="-"
                 aria-label={`Set ${set.set_number} RPE`}
                 className={cn(
                   'h-11 w-full rounded-xl border px-1 text-center text-xs font-semibold tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40',

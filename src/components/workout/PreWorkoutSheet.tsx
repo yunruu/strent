@@ -522,7 +522,7 @@ export function PreWorkoutSheet({
                               disabled={!canAnalyze}
                               onClick={() => void handleInstantFallback()}
                             >
-                              Skip AI — Use Instant Rules
+                              Skip AI & Use Preloaded Rules
                             </Button>
                           </div>
                         </div>
@@ -575,7 +575,7 @@ export function PreWorkoutSheet({
                       className="flex-1"
                       onClick={() => void handleInstantFallback()}
                     >
-                      Use Instant Rules
+                      Use Preloaded Rules
                     </Button>
                     <Button
                       type="button"
@@ -596,7 +596,7 @@ export function PreWorkoutSheet({
                         Coach Cue
                       </span>
                       <Badge variant="default" className="text-[11px]">
-                        {result.source === 'llm' ? 'Local AI' : 'Instant Rules'}
+                        {result.source === 'llm' ? 'Local AI' : 'Preloaded Rules'}
                       </Badge>
                     </div>
                     <p className="text-sm font-medium leading-relaxed text-foreground">
@@ -606,7 +606,7 @@ export function PreWorkoutSheet({
 
                   {result.diffs.length === 0 && trimmedExercises.length === 0 ? (
                     <div className="rounded-2xl border border-border bg-secondary/35 p-4 text-sm text-muted-foreground">
-                      No exercise swaps or weight changes needed — your routine is ready to go.
+                      No exercsie swaps or weight changes required.
                     </div>
                   ) : (
                     <div className="flex flex-col gap-2.5">

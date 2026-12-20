@@ -13,7 +13,7 @@ describe('navigation config', () => {
   });
 
   it('resolves tab metadata via getNavItem', () => {
-    expect(getNavItem('shop').title).toBe('Mascot Shop');
+    expect(getNavItem('shop').title).toBe('Shop');
     expect(getNavItem('home').label).toBe('Home');
   });
 });

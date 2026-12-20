@@ -33,10 +33,10 @@ export function TopHeader({ title }: TopHeaderProps) {
           />
           <h1 className="text-lg font-extrabold tracking-tight text-foreground">{title}</h1>
         </div>
-        <Badge variant={isOnline ? 'secondary' : 'warning'} className="gap-1.5">
+        {/* <Badge variant={isOnline ? 'secondary' : 'warning'} className="gap-1.5">
           {isOnline ? <Wifi className="size-3 text-primary" /> : <WifiOff className="size-3" />}
           <span>{isOnline ? 'Local-First' : 'Offline Ready'}</span>
-        </Badge>
+        </Badge> */}
       </div>
     </header>
   );

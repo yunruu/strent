@@ -542,9 +542,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <div className="flex items-start gap-3 rounded-2xl border border-info/25 bg-info/10 p-4 text-xs leading-relaxed text-foreground">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-info" />
                   <p>
-                    <strong className="text-info">Schedule-aware mascot protection:</strong> Your
-                    gym buddy never loses health on rest days—only missed scheduled workout days
-                    trigger decay.
+                    <strong className="text-info">Schedule-aware pet protection:</strong> Your
+                    gym buddy rests with you on your rest days!
                   </p>
                 </div>
               </div>

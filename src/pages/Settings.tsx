@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Calendar,
   Check,
   Cpu,
   Download,
@@ -7,6 +9,8 @@ import {
   Scale,
   Trash2,
   Upload,
+  Weight,
+  X,
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import {
@@ -14,7 +18,6 @@ import {
   toggleEquipmentItem,
   toggleScheduledDay,
 } from '@/components/onboarding/onboardingHelpers';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -49,7 +52,8 @@ interface StatusBanner {
 export function Settings({ onDataImported }: SettingsProps) {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [savedFlag, setSavedFlag] = useState(false);
+  const [savedCount, setSavedCount] = useState(0);
+  const savedFlag = savedCount > 0;
 
   const [backupStatus, setBackupStatus] = useState<StatusBanner | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -87,17 +91,17 @@ export function Settings({ onDataImported }: SettingsProps) {
   }, []);
 
   useEffect(() => {
-    if (!savedFlag) return;
-    const timer = window.setTimeout(() => setSavedFlag(false), 1800);
+    if (savedCount === 0) return;
+    const timer = window.setTimeout(() => setSavedCount(0), 2500);
     return () => window.clearTimeout(timer);
-  }, [savedFlag]);
+  }, [savedCount]);
 
   const persistProfilePatch = async (patch: Partial<UserProfile>) => {
     if (!profile) return;
     const updated = await profileRepo.update(profile.id, patch);
     if (updated) {
       setProfile(updated);
-      setSavedFlag(true);
+      setSavedCount((count) => count + 1);
     }
   };
 
@@ -219,43 +223,69 @@ export function Settings({ onDataImported }: SettingsProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-xl font-extrabold tracking-tight text-foreground">
-            Settings
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Preferences, JSON backups, and local AI storage
-          </p>
-        </div>
+      {/* <div className="min-w-0">
+        <h1 className="text-xl font-extrabold tracking-tight text-foreground">
+          Settings
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          Preferences, JSON backups, and local AI storage
+        </p>
+      </div> */}
+
+      <AnimatePresence>
         {savedFlag && (
-          <Badge variant="default" className="shrink-0 gap-1">
-            <Check className="size-3" />
-            <span>Saved</span>
-          </Badge>
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+4rem)] z-40 px-4"
+          >
+            <div className="pointer-events-auto mx-auto flex w-full max-w-lg items-center justify-between gap-2.5 rounded-2xl border border-primary/40 bg-card/95 px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-xl backdrop-blur-md">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <Check className="size-3.5" />
+                </span>
+                <span className="truncate">Setting saved</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss saved alert"
+                onClick={() => setSavedCount(0)}
+                className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
       {/* Preferences Card */}
       {profile && (
         <Card className="border-border/90">
-          <CardHeader className="pb-3">
+          <CardHeader className="border-b border-border/90 py-4">
             <div className="flex items-center gap-2">
               <Scale className="size-4 text-primary" />
               <CardTitle className="text-base font-extrabold">
                 Training Preferences
               </CardTitle>
             </div>
-            <CardDescription>
-              Changes apply immediately without repeating onboarding.
-            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-5 pt-4">
+            {/* <CardDescription>
+              Changes apply immediately.
+            </CardDescription> */}
             {/* Unit Toggle */}
-            <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Weight Unit
-              </span>
+            <div className="space-y-2 pb-2">
+              <div className="flex items-center gap-1.5">
+                <Weight className="size-3.5 text-primary" />
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Weight Unit
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {(['kg', 'lbs'] as const).map((unit) => {
                   const active = profile.unit_pref === unit;
@@ -279,11 +309,14 @@ export function Settings({ onDataImported }: SettingsProps) {
             </div>
 
             {/* Scheduled Days */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Scheduled Workout Days
-                </span>
+            <div className="space-y-2.5 pb-2">
+              <div className="flex items-center justify-between">
+                <div className='flex items-center gap-1.5'>
+                  <Calendar className="size-3.5 text-primary" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Workout Days
+                  </span>
+                </div>
                 <span className="text-xs font-semibold text-primary tabular-nums">
                   {profile.scheduled_days.length} days / week
                 </span>
@@ -309,9 +342,9 @@ export function Settings({ onDataImported }: SettingsProps) {
                   );
                 })}
               </div>
-              <p className="text-[11px] text-muted-foreground">
-                Mascot decay only checks scheduled days. Unselected days are safe rest days.
-              </p>
+              {/* <p className="text-[11px] text-muted-foreground">
+                Pet rests on days without a workout scheduled.
+              </p> */}
             </div>
 
             {/* Equipment */}
@@ -372,18 +405,18 @@ export function Settings({ onDataImported }: SettingsProps) {
 
       {/* Data Portability Card */}
       <Card className="border-border/90">
-        <CardHeader className="pb-3">
+        <CardHeader className="border-b border-border/90 py-4">
           <div className="flex items-center gap-2">
             <HardDrive className="size-4 text-primary" />
             <CardTitle className="text-base font-extrabold">
               Data Portability
             </CardTitle>
           </div>
-          <CardDescription>
-            Export or restore your profile, routines, workout history, and mascot as local JSON.
-          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 pt-4">
+          <CardDescription>
+            Export or restore your profile, routines, workout history, and pet as local JSON.
+          </CardDescription>
           <input
             ref={fileInputRef}
             type="file"
@@ -420,7 +453,7 @@ export function Settings({ onDataImported }: SettingsProps) {
                 Restore &ldquo;{pendingImport.fileName}&rdquo;?
               </p>
               <p className="text-xs text-muted-foreground">
-                This replaces your current local profile, routines, workout logs, and mascot with the backup file.
+                This replaces your current local profile, routines, workout logs, and pet with the backup file.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button
@@ -461,18 +494,18 @@ export function Settings({ onDataImported }: SettingsProps) {
 
       {/* AI Model Cache Card */}
       <Card className="border-border/90">
-        <CardHeader className="pb-3">
+        <CardHeader className="border-b border-border/90 py-4">
           <div className="flex items-center gap-2">
             <Cpu className="size-4 text-primary" />
             <CardTitle className="text-base font-extrabold">
               Local AI Model Cache
             </CardTitle>
           </div>
-          <CardDescription>
-            Quantized on-device LLM weights (~350–500 MB) are cached in your browser after first download. Clear them anytime to reclaim storage.
-          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 pt-4">
+          <CardDescription>
+            Quantized on-device LLM weights (~350–500 MB) are cached in your browser after first download.
+          </CardDescription>
           {!confirmClearAI ? (
             <Button
               type="button"
@@ -492,7 +525,7 @@ export function Settings({ onDataImported }: SettingsProps) {
                 Remove cached AI model weights?
               </p>
               <p className="text-xs text-muted-foreground">
-                Your workouts and mascot are untouched. If you run Local AI later, weights will re-download.
+                Your workouts and pet are untouched. If you run Local AI later, weights will re-download.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button

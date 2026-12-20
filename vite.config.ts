@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Strent — Local-First Workout Tracker',
+        name: 'Strent',
         short_name: 'Strent',
-        description: 'Free, mobile-first, local-first workout tracker with in-browser AI and Tamagotchi mascot.',
+        description: 'Free, mobile-first workout tracker with in-browser AI and Tamagotchi pet.',
         theme_color: '#09090b',
         background_color: '#09090b',
         display: 'standalone',
