@@ -81,11 +81,11 @@ export function Workouts({ onStartWorkout }: WorkoutsProps) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold tracking-tight">Your Training Split</h2>
+          <h2 className="text-xl font-extrabold tracking-tight">Weekly Workout</h2>
           <p className="text-xs text-muted-foreground">
             {routines.length === 0
               ? 'Build or customize your weekly routines.'
-              : `${routines.length} active ${routines.length === 1 ? 'routine' : 'routines'} saved locally`}
+              : `${routines.length} active ${routines.length === 1 ? 'routine' : 'routines'}`}
           </p>
         </div>
         <Button type="button" size="sm" onClick={() => setEditorTarget({ mode: 'create' })}>
@@ -189,7 +189,7 @@ export function Workouts({ onStartWorkout }: WorkoutsProps) {
                                 {meta?.name ?? item.exercise_id}
                               </span>
                               <span className="shrink-0 tabular-nums">
-                                {item.target_sets} × {item.target_reps_min}–{item.target_reps_max}
+                                {item.target_sets} × {item.target_reps_min}~{item.target_reps_max}
                               </span>
                             </div>
                           );

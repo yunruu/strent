@@ -2,7 +2,7 @@
   {
     "id": "food-protein-shake",
     "name": "Whey Protein Shake",
-    "description": "Fast-digesting post-lift fuel that restores +15 mascot health.",
+    "description": "Fast-digesting post-lift fuel that restores +15 pet health.",
     "category": "food",
     "price": 30,
     "health_boost": 15,
@@ -11,7 +11,7 @@
   {
     "id": "food-chicken-bowl",
     "name": "Grilled Chicken Bowl",
-    "description": "Clean macros with rice and greens. Restores +25 mascot health.",
+    "description": "Clean macros with rice and greens. Restores +25 pet health.",
     "category": "food",
     "price": 55,
     "health_boost": 25,
@@ -20,7 +20,7 @@
   {
     "id": "food-creatine-gummies",
     "name": "Creatine Gummies",
-    "description": "Pocket-sized strength snack that adds +10 mascot health.",
+    "description": "Pocket-sized strength snack that adds +10 pet health.",
     "category": "food",
     "price": 20,
     "health_boost": 10,
@@ -29,7 +29,7 @@
   {
     "id": "food-feast-platter",
     "name": "PR Feast Platter",
-    "description": "Ultimate bulking meal that restores +45 mascot health.",
+    "description": "Ultimate bulking meal that restores +45 pet health.",
     "category": "food",
     "price": 95,
     "health_boost": 45,
@@ -38,7 +38,7 @@
   {
     "id": "shield-vacation-3d",
     "name": "Vacation Shield (3 Days)",
-    "description": "Freezes mascot schedule decay for 3 full days during travel or deloads.",
+    "description": "Freezes pet schedule decay for 3 full days during travel or deloads.",
     "category": "shield",
     "price": 120,
     "shield_days": 3,

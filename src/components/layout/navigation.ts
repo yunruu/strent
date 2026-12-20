@@ -20,7 +20,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: 'home', label: 'Home', title: 'Strent', icon: Home },
   { id: 'workouts', label: 'Workouts', title: 'Workouts', icon: Dumbbell },
   { id: 'history', label: 'History', title: 'History', icon: CalendarClock },
-  { id: 'shop', label: 'Shop', title: 'Mascot Shop', icon: ShoppingBag },
+  { id: 'shop', label: 'Shop', title: 'Shop', icon: ShoppingBag },
   { id: 'settings', label: 'Settings', title: 'Settings', icon: Settings },
 ] as const;
 

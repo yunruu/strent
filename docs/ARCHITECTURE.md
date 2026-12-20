@@ -1,10 +1,10 @@
 # Strent Architecture
 
 ## 1. Overview & Constraints
-Strent is a 100% free, mobile-first, local-first workout Progressive Web App (PWA) combining Hevy-style one-handed workout logging, an in-browser quantized LLM for routine curation and exercise swaps, and a schedule-aware 2D Tamagotchi retention loop.
+Strent is a 100% free, mobile-first workout Progressive Web App (PWA) combining Hevy-style one-handed workout logging, an in-browser quantized LLM for routine curation and exercise swaps, and a schedule-aware 2D Tamagotchi retention loop.
 
 Core architectural constraints:
-- **Zero-Cost / Local-First V1:** No required backend or paid APIs. All state lives in browser IndexedDB (`dexie`), and all AI inference executes locally in a dedicated Web Worker using quantized Hugging Face weights.
+- **Zero-Cost V1:** No required backend or paid APIs. All state lives in browser IndexedDB (`dexie`), and all AI inference executes locally in a dedicated Web Worker using quantized Hugging Face weights.
 - **Sync-Ready Persistence:** Every database record uses client-generated UUIDs (`crypto.randomUUID()`) and sync metadata (`updated_at`, `deleted_at`, `is_synced`), isolated behind repositories so a free-tier backend (e.g., Supabase) can be attached without modifying UI components.
 - **Mobile-First Gym Ergonomics:** High-contrast dark-first palette (`#09090b` obsidian canvas, `#8a8aff` periwinkle indigo primary accent), large thumb-reachable tap targets (min 44px), `env(safe-area-inset-*)` support, and a fixed bottom tab navigation bar on mobile that scales cleanly to desktop viewports.
 

@@ -336,7 +336,7 @@ export function RoutineGenerationStep({
         <div className="space-y-1.5">
           <Badge variant="default" className="w-fit">
             <Sparkles className="size-3" />
-            <span>Profile & Mascot Saved</span>
+            <span>Profile & Pet Saved</span>
           </Badge>
           <h2 className="text-2xl font-extrabold tracking-tight">Build your starting split</h2>
           <p className="text-sm text-muted-foreground">

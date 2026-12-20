@@ -253,9 +253,9 @@ export function Settings({ onDataImported }: SettingsProps) {
           <CardContent className="space-y-5">
             {/* Unit Toggle */}
             <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Weight Unit
-              </span>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {(['kg', 'lbs'] as const).map((unit) => {
                   const active = profile.unit_pref === unit;
@@ -310,7 +310,7 @@ export function Settings({ onDataImported }: SettingsProps) {
                 })}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Mascot decay only checks scheduled days. Unselected days are safe rest days.
+                Pet rests on days without a workout scheduled.
               </p>
             </div>
 
@@ -380,7 +380,7 @@ export function Settings({ onDataImported }: SettingsProps) {
             </CardTitle>
           </div>
           <CardDescription>
-            Export or restore your profile, routines, workout history, and mascot as local JSON.
+            Export or restore your profile, routines, workout history, and pet as local JSON.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -420,7 +420,7 @@ export function Settings({ onDataImported }: SettingsProps) {
                 Restore &ldquo;{pendingImport.fileName}&rdquo;?
               </p>
               <p className="text-xs text-muted-foreground">
-                This replaces your current local profile, routines, workout logs, and mascot with the backup file.
+                This replaces your current local profile, routines, workout logs, and pet with the backup file.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button
@@ -492,7 +492,7 @@ export function Settings({ onDataImported }: SettingsProps) {
                 Remove cached AI model weights?
               </p>
               <p className="text-xs text-muted-foreground">
-                Your workouts and mascot are untouched. If you run Local AI later, weights will re-download.
+                Your workouts and pet are untouched. If you run Local AI later, weights will re-download.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button

@@ -242,7 +242,7 @@ export function Home({ onNavigate, onStartWorkout }: HomeProps) {
   const handleQuickFeedClick = () => {
     if (!pet) return;
     if (pet.mood === 'sick') {
-      showFeedback('Revive your mascot first with a workout or Recovery Quest.');
+      showFeedback('Revive your pet first with a workout or Recovery Quest.');
       return;
     }
     if (totalOwnedFood === 0) {

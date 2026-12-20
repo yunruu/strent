@@ -255,7 +255,7 @@ export function purchaseShopItem(
       return {
         ok: false,
         error:
-          'Mascot is sick. Complete a workout or 10-min Recovery Quest to revive before feeding.',
+          'Your pet is sick. Complete a workout or 10-min Recovery Quest to revive before feeding.',
       };
     }
 
@@ -390,7 +390,7 @@ export function feedOwnedFoodItem(
     return {
       ok: false,
       error:
-        'Mascot is sick. Complete a workout or 10-min Recovery Quest to revive before feeding.',
+        'Your pet is sick. Complete a workout or 10-min Recovery Quest to revive before feeding.',
     };
   }
 
