@@ -353,6 +353,11 @@ export function RoutineGenerationStep({
             <div className="flex flex-wrap gap-2 pt-1.5">
               <Badge variant="secondary">{GOAL_LABELS[profile.goal]}</Badge>
               <Badge variant="secondary">{EXPERIENCE_LABELS[profile.experience]}</Badge>
+              {profile.weight !== undefined && (
+                <Badge variant="secondary" className="tabular-nums">
+                  {profile.weight} {profile.unit_pref}
+                </Badge>
+              )}
               <Badge variant="secondary">
                 {profile.days_per_week} {profile.days_per_week === 1 ? 'day' : 'days'}/week
               </Badge>

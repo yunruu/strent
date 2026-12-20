@@ -23,8 +23,11 @@ import {
   type OnboardingDraft,
   buildProfileInput,
   clampAge,
+  convertBodyWeight,
+  getBodyWeightRange,
   getDefaultScheduledDays,
   matchEquipmentPreset,
+  parseBodyWeightInput,
   toggleEquipmentItem,
   toggleScheduledDay,
 } from '@/components/onboarding/onboardingHelpers';
@@ -155,6 +158,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [direction, setDirection] = useState(1);
   const [draft, setDraft] = useState<OnboardingDraft>(INITIAL_ONBOARDING_DRAFT);
   const [ageInput, setAgeInput] = useState<string>(String(INITIAL_ONBOARDING_DRAFT.age));
+  const [weightInput, setWeightInput] = useState<string>(
+    INITIAL_ONBOARDING_DRAFT.weight !== undefined ? String(INITIAL_ONBOARDING_DRAFT.weight) : '',
+  );
   const [savingProfile, setSavingProfile] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedProfile, setSavedProfile] = useState<UserProfile | null>(null);
@@ -166,11 +172,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     : Math.round(((step + 1) / TOTAL_QUESTION_STEPS) * 100);
 
   const activePreset = matchEquipmentPreset(draft.equipment);
+  const weightRange = getBodyWeightRange(draft.unit_pref);
+  const weightCheck = parseBodyWeightInput(weightInput, draft.unit_pref);
 
   const canAdvance = (() => {
     if (step === 2) return draft.scheduled_days.length > 0;
     if (step === 3) return draft.equipment.length > 0;
-    if (step === 4) return Number.isFinite(draft.age) && draft.age >= 13 && draft.age <= 100;
+    if (step === 4) {
+      return Number.isFinite(draft.age) && draft.age >= 13 && draft.age <= 100 && weightCheck.valid;
+    }
     if (step === 5) return draft.petName.trim().length > 0;
     return true;
   })();
@@ -676,7 +686,32 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                                 key={unit}
                                 type="button"
                                 aria-pressed={active}
-                                onClick={() => setDraft((prev) => ({ ...prev, unit_pref: unit }))}
+                                onClick={() => {
+                                  if (draft.unit_pref === unit) return;
+                                  const prevCheck = parseBodyWeightInput(
+                                    weightInput,
+                                    draft.unit_pref,
+                                  );
+                                  if (prevCheck.valid && prevCheck.value !== undefined) {
+                                    const converted = convertBodyWeight(
+                                      prevCheck.value,
+                                      draft.unit_pref,
+                                      unit,
+                                    );
+                                    setWeightInput(String(converted));
+                                    setDraft((prev) => ({
+                                      ...prev,
+                                      unit_pref: unit,
+                                      weight: converted,
+                                    }));
+                                  } else {
+                                    setDraft((prev) => ({
+                                      ...prev,
+                                      unit_pref: unit,
+                                      weight: undefined,
+                                    }));
+                                  }
+                                }}
                                 className={cn(
                                   'min-h-12 rounded-xl border text-sm font-bold transition-colors',
                                   active
@@ -776,6 +811,60 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                           <Plus className="size-4" />
                         </Button>
                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="onboarding-weight"
+                        className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                      >
+                        Body Weight ({draft.unit_pref})
+                      </label>
+                      <div className="relative flex items-center">
+                        <input
+                          id="onboarding-weight"
+                          type="number"
+                          inputMode="decimal"
+                          min={weightRange.min}
+                          max={weightRange.max}
+                          step="0.5"
+                          value={weightInput}
+                          placeholder={draft.unit_pref === 'kg' ? 'e.g. 70' : 'e.g. 155'}
+                          aria-invalid={!weightCheck.valid}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setWeightInput(raw);
+                            const nextCheck = parseBodyWeightInput(raw, draft.unit_pref);
+                            setDraft((prev) => ({
+                              ...prev,
+                              weight: nextCheck.valid ? nextCheck.value : undefined,
+                            }));
+                          }}
+                          onBlur={() => {
+                            const nextCheck = parseBodyWeightInput(weightInput, draft.unit_pref);
+                            if (nextCheck.valid && nextCheck.value !== undefined) {
+                              setWeightInput(String(nextCheck.value));
+                            }
+                          }}
+                          className={cn(
+                            'h-11 w-full rounded-xl border bg-secondary/50 pl-4 pr-14 text-base font-bold tabular-nums text-foreground placeholder:font-normal placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40',
+                            weightCheck.valid
+                              ? 'border-border focus:border-primary'
+                              : 'border-destructive focus:border-destructive',
+                          )}
+                        />
+                        <span className="pointer-events-none absolute right-3.5 text-xs font-bold uppercase text-muted-foreground">
+                          {draft.unit_pref}
+                        </span>
+                      </div>
+                      {!weightCheck.valid && weightCheck.error ? (
+                        <p className="text-xs font-medium text-destructive">{weightCheck.error}</p>
+                      ) : (
+                        <p className="text-[11px] text-muted-foreground">
+                          Optional ({weightRange.min}–{weightRange.max} {draft.unit_pref}) — helps
+                          tailor starting intensity and bodyweight progressions.
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-2">

@@ -12,9 +12,12 @@ import {
   Weight,
   X,
 } from 'lucide-react';
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
 import {
+  convertBodyWeight,
+  getBodyWeightRange,
   matchEquipmentPreset,
+  parseBodyWeightInput,
   toggleEquipmentItem,
   toggleScheduledDay,
 } from '@/components/onboarding/onboardingHelpers';
@@ -52,6 +55,8 @@ interface StatusBanner {
 export function Settings({ onDataImported }: SettingsProps) {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [weightInput, setWeightInput] = useState('');
+  const [weightError, setWeightError] = useState<string | null>(null);
   const [savedCount, setSavedCount] = useState(0);
   const savedFlag = savedCount > 0;
 
@@ -78,6 +83,8 @@ export function Settings({ onDataImported }: SettingsProps) {
         const active = await profileRepo.getActive();
         if (!cancelled) {
           setProfile(active ?? null);
+          setWeightInput(active?.weight !== undefined ? String(active.weight) : '');
+          setWeightError(null);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -107,7 +114,37 @@ export function Settings({ onDataImported }: SettingsProps) {
 
   const handleUnitChange = (unit: UnitPreference) => {
     if (!profile || profile.unit_pref === unit) return;
+    setWeightError(null);
+    if (profile.weight !== undefined && Number.isFinite(profile.weight)) {
+      const converted = convertBodyWeight(profile.weight, profile.unit_pref, unit);
+      setWeightInput(String(converted));
+      void persistProfilePatch({ unit_pref: unit, weight: converted });
+      return;
+    }
+    const parsedDraft = parseBodyWeightInput(weightInput, profile.unit_pref);
+    if (parsedDraft.valid && parsedDraft.value !== undefined) {
+      setWeightInput(String(convertBodyWeight(parsedDraft.value, profile.unit_pref, unit)));
+    }
     void persistProfilePatch({ unit_pref: unit });
+  };
+
+  const handleSaveWeight = (event: FormEvent) => {
+    event.preventDefault();
+    if (!profile) return;
+    const parsed = parseBodyWeightInput(weightInput, profile.unit_pref);
+    if (!parsed.valid) {
+      setWeightError(parsed.error ?? 'Invalid body weight.');
+      return;
+    }
+    setWeightError(null);
+    if (parsed.value === profile.weight) {
+      if (parsed.value !== undefined) {
+        setWeightInput(String(parsed.value));
+      }
+      return;
+    }
+    setWeightInput(parsed.value !== undefined ? String(parsed.value) : '');
+    void persistProfilePatch({ weight: parsed.value });
   };
 
   const handleToggleDay = (dayIndex: number) => {
@@ -182,6 +219,10 @@ export function Settings({ onDataImported }: SettingsProps) {
 
       const refreshedProfile = await profileRepo.getActive();
       setProfile(refreshedProfile ?? null);
+      setWeightInput(
+        refreshedProfile?.weight !== undefined ? String(refreshedProfile.weight) : '',
+      );
+      setWeightError(null);
       setPendingImport(null);
       setBackupStatus({ kind: 'success', text: result.message });
       onDataImported?.();
@@ -220,6 +261,14 @@ export function Settings({ onDataImported }: SettingsProps) {
   }
 
   const activePreset = profile ? matchEquipmentPreset(profile.equipment) : null;
+  const weightRange = profile ? getBodyWeightRange(profile.unit_pref) : { min: 30, max: 300 };
+  const parsedWeightDraft = profile ? parseBodyWeightInput(weightInput, profile.unit_pref) : null;
+  const normalizedSavedWeight = profile?.weight !== undefined ? String(profile.weight) : '';
+  const hasWeightChanges = profile
+    ? parsedWeightDraft?.valid
+      ? parsedWeightDraft.value !== profile.weight
+      : weightInput.trim() !== normalizedSavedWeight
+    : false;
 
   return (
     <div className="flex flex-col gap-4">
@@ -307,6 +356,61 @@ export function Settings({ onDataImported }: SettingsProps) {
                 })}
               </div>
             </div>
+
+            {/* Body Weight */}
+            <form onSubmit={handleSaveWeight} className="space-y-2 pb-2">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="settings-body-weight"
+                  className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                >
+                  <Scale className="size-3.5 text-primary" />
+                  <span>Body Weight ({profile.unit_pref})</span>
+                </label>
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {weightRange.min}–{weightRange.max} {profile.unit_pref}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative flex flex-1 items-center">
+                  <input
+                    id="settings-body-weight"
+                    type="number"
+                    inputMode="decimal"
+                    min={weightRange.min}
+                    max={weightRange.max}
+                    step="0.5"
+                    value={weightInput}
+                    placeholder={profile.unit_pref === 'kg' ? 'e.g. 70' : 'e.g. 155'}
+                    aria-invalid={Boolean(weightError)}
+                    onChange={(e) => {
+                      setWeightInput(e.target.value);
+                      if (weightError) setWeightError(null);
+                    }}
+                    className={cn(
+                      'h-11 w-full rounded-xl border bg-secondary/50 pl-3.5 pr-12 text-sm font-bold tabular-nums text-foreground placeholder:font-normal placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40',
+                      weightError
+                        ? 'border-destructive focus:border-destructive'
+                        : 'border-border focus:border-primary',
+                    )}
+                  />
+                  <span className="pointer-events-none absolute right-3 text-xs font-bold uppercase text-muted-foreground">
+                    {profile.unit_pref}
+                  </span>
+                </div>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  className="min-h-11 shrink-0 px-4 text-xs font-bold"
+                  disabled={!hasWeightChanges}
+                >
+                  Save
+                </Button>
+              </div>
+              {weightError && (
+                <p className="text-xs font-medium text-destructive">{weightError}</p>
+              )}
+            </form>
 
             {/* Scheduled Days */}
             <div className="space-y-2.5 pb-2">
