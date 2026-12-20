@@ -672,7 +672,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
                 <Card>
                   <CardContent className="flex flex-col gap-5 pt-5">
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Weight Unit
                       </span>
@@ -726,7 +726,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       </div>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Gender
                       </span>
@@ -753,7 +753,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       </div>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-3">
                       <label
                         htmlFor="onboarding-age"
                         className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
