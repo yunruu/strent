@@ -575,7 +575,7 @@ export function PreWorkoutSheet({
                       className="flex-1"
                       onClick={() => void handleInstantFallback()}
                     >
-                      Use Instant Rules
+                      Use Preloaded Rules
                     </Button>
                     <Button
                       type="button"
@@ -596,7 +596,7 @@ export function PreWorkoutSheet({
                         Coach Cue
                       </span>
                       <Badge variant="default" className="text-[11px]">
-                        {result.source === 'llm' ? 'Local AI' : 'Instant Rules'}
+                        {result.source === 'llm' ? 'Local AI' : 'Preloaded Rules'}
                       </Badge>
                     </div>
                     <p className="text-sm font-medium leading-relaxed text-foreground">

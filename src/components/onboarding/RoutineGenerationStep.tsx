@@ -223,10 +223,10 @@ export function RoutineGenerationStep({
             onClick={handleGenerateInstant}
           >
             <Zap className="size-4" />
-            <span>Skip AI & Generate Instant Plan</span>
+            <span>Skip AI & Generate Preloaded Plan</span>
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            On cellular data or low RAM? Switch to the instant deterministic plan anytime.
+            On cellular data or low RAM? Switch to the instant preloaded plan anytime.
           </p>
         </div>
       </div>
@@ -421,7 +421,7 @@ export function RoutineGenerationStep({
               onClick={handleGenerateInstant}
             >
               <Zap className="size-4" />
-              <span>Skip AI & Generate Instant Plan</span>
+              <span>Skip AI & Generate Preloaded Plan</span>
             </Button>
           </CardContent>
         </Card>
