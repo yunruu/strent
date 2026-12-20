@@ -1,0 +1,538 @@
+import {
+  Check,
+  Cpu,
+  Download,
+  Dumbbell,
+  HardDrive,
+  Scale,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import {
+  matchEquipmentPreset,
+  toggleEquipmentItem,
+  toggleScheduledDay,
+} from '@/components/onboarding/onboardingHelpers';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { profileRepo } from '@/db/repositories';
+import {
+  DAYS_OF_WEEK,
+  EQUIPMENT_OPTIONS,
+  EQUIPMENT_PRESETS,
+} from '@/lib/fitnessLabels';
+import { cn } from '@/lib/utils';
+import {
+  clearAICache,
+  exportAllData,
+  importAllData,
+} from '@/services/backupService';
+import type { EquipmentType, UnitPreference, UserProfile } from '@/types';
+
+export interface SettingsProps {
+  onDataImported?: () => void;
+}
+
+interface StatusBanner {
+  kind: 'success' | 'error';
+  text: string;
+}
+
+export function Settings({ onDataImported }: SettingsProps) {
+  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [savedFlag, setSavedFlag] = useState(false);
+
+  const [backupStatus, setBackupStatus] = useState<StatusBanner | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [pendingImport, setPendingImport] = useState<{
+    fileName: string;
+    jsonText: string;
+  } | null>(null);
+
+  const [confirmClearAI, setConfirmClearAI] = useState(false);
+  const [clearingAI, setClearingAI] = useState(false);
+  const [aiCacheStatus, setAiCacheStatus] = useState<StatusBanner | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProfile() {
+      setLoading(true);
+      try {
+        const active = await profileRepo.getActive();
+        if (!cancelled) {
+          setProfile(active ?? null);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!savedFlag) return;
+    const timer = window.setTimeout(() => setSavedFlag(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [savedFlag]);
+
+  const persistProfilePatch = async (patch: Partial<UserProfile>) => {
+    if (!profile) return;
+    const updated = await profileRepo.update(profile.id, patch);
+    if (updated) {
+      setProfile(updated);
+      setSavedFlag(true);
+    }
+  };
+
+  const handleUnitChange = (unit: UnitPreference) => {
+    if (!profile || profile.unit_pref === unit) return;
+    void persistProfilePatch({ unit_pref: unit });
+  };
+
+  const handleToggleDay = (dayIndex: number) => {
+    if (!profile) return;
+    const nextDays = toggleScheduledDay(profile.scheduled_days, dayIndex);
+    if (nextDays === profile.scheduled_days) return;
+    void persistProfilePatch({
+      scheduled_days: nextDays,
+      days_per_week: nextDays.length,
+    });
+  };
+
+  const handleToggleEquipment = (item: EquipmentType) => {
+    if (!profile) return;
+    const nextEquipment = toggleEquipmentItem(profile.equipment, item);
+    if (nextEquipment === profile.equipment) return;
+    void persistProfilePatch({ equipment: nextEquipment });
+  };
+
+  const handleApplyPreset = (equipment: readonly EquipmentType[]) => {
+    if (!profile) return;
+    void persistProfilePatch({ equipment: [...equipment] });
+  };
+
+  const handleExportBackup = async () => {
+    setExporting(true);
+    setBackupStatus(null);
+    try {
+      const result = await exportAllData();
+      setBackupStatus({
+        kind: 'success',
+        text: `Downloaded ${result.filename} (${result.payload.routines.length} routines, ${result.payload.workout_sessions.length} workouts).`,
+      });
+    } catch {
+      setBackupStatus({
+        kind: 'error',
+        text: 'Failed to export backup file. Please try again.',
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleFileSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setBackupStatus(null);
+    try {
+      const text = await file.text();
+      setPendingImport({ fileName: file.name, jsonText: text });
+    } catch {
+      setBackupStatus({
+        kind: 'error',
+        text: 'Could not read the selected file.',
+      });
+    }
+  };
+
+  const handleConfirmImport = async () => {
+    if (!pendingImport) return;
+    setImporting(true);
+    setBackupStatus(null);
+    try {
+      const result = await importAllData(pendingImport.jsonText);
+      if (!result.ok) {
+        setBackupStatus({ kind: 'error', text: result.error });
+        setPendingImport(null);
+        return;
+      }
+
+      const refreshedProfile = await profileRepo.getActive();
+      setProfile(refreshedProfile ?? null);
+      setPendingImport(null);
+      setBackupStatus({ kind: 'success', text: result.message });
+      onDataImported?.();
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleClearAICache = async () => {
+    setClearingAI(true);
+    setAiCacheStatus(null);
+    try {
+      const result = await clearAICache();
+      setAiCacheStatus({
+        kind: result.ok ? 'success' : 'error',
+        text: result.message,
+      });
+    } catch {
+      setAiCacheStatus({
+        kind: 'error',
+        text: 'Failed to clear browser AI cache.',
+      });
+    } finally {
+      setClearingAI(false);
+      setConfirmClearAI(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-4 py-6">
+        <div className="h-56 animate-pulse rounded-2xl border border-border bg-card" />
+        <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
+      </div>
+    );
+  }
+
+  const activePreset = profile ? matchEquipmentPreset(profile.equipment) : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground">
+            Settings
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Preferences, JSON backups, and local AI storage
+          </p>
+        </div>
+        {savedFlag && (
+          <Badge variant="default" className="shrink-0 gap-1">
+            <Check className="size-3" />
+            <span>Saved</span>
+          </Badge>
+        )}
+      </div>
+
+      {/* Preferences Card */}
+      {profile && (
+        <Card className="border-border/90">
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Scale className="size-4 text-primary" />
+              <CardTitle className="text-base font-extrabold">
+                Training Preferences
+              </CardTitle>
+            </div>
+            <CardDescription>
+              Changes apply immediately without repeating onboarding.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {/* Unit Toggle */}
+            <div className="space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Weight Unit
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {(['kg', 'lbs'] as const).map((unit) => {
+                  const active = profile.unit_pref === unit;
+                  return (
+                    <button
+                      key={unit}
+                      type="button"
+                      onClick={() => handleUnitChange(unit)}
+                      className={cn(
+                        'min-h-11 rounded-xl border text-sm font-bold uppercase transition-colors',
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-secondary/50 text-foreground hover:bg-secondary',
+                      )}
+                    >
+                      {unit === 'kg' ? 'Kilograms (kg)' : 'Pounds (lbs)'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Scheduled Days */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Scheduled Workout Days
+                </span>
+                <span className="text-xs font-semibold text-primary tabular-nums">
+                  {profile.scheduled_days.length} days / week
+                </span>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5">
+                {DAYS_OF_WEEK.map((day) => {
+                  const active = profile.scheduled_days.includes(day.index);
+                  return (
+                    <button
+                      key={day.index}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleToggleDay(day.index)}
+                      className={cn(
+                        'flex min-h-11 items-center justify-center rounded-xl border text-xs font-bold transition-colors',
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-secondary/45 text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {day.short}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Mascot decay only checks scheduled days. Unselected days are safe rest days.
+              </p>
+            </div>
+
+            {/* Equipment */}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-1.5">
+                <Dumbbell className="size-3.5 text-primary" />
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Available Equipment
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {EQUIPMENT_PRESETS.map((preset) => {
+                  const isActive = activePreset === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleApplyPreset(preset.equipment)}
+                      className={cn(
+                        'min-h-10 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition-colors',
+                        isActive
+                          ? 'border-primary bg-primary/15 text-primary'
+                          : 'border-border bg-secondary/45 text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {EQUIPMENT_OPTIONS.map((option) => {
+                  const active = profile.equipment.includes(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleToggleEquipment(option.id)}
+                      className={cn(
+                        'min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors',
+                        active
+                          ? 'border-primary bg-primary/15 text-primary'
+                          : 'border-border bg-secondary/40 text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Data Portability Card */}
+      <Card className="border-border/90">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <HardDrive className="size-4 text-primary" />
+            <CardTitle className="text-base font-extrabold">
+              Data Portability
+            </CardTitle>
+          </div>
+          <CardDescription>
+            Export or restore your profile, routines, workout history, and mascot as local JSON.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => void handleFileSelected(e)}
+          />
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="default"
+              disabled={exporting}
+              onClick={() => void handleExportBackup()}
+            >
+              <Download className="size-4" />
+              <span>{exporting ? 'Exporting...' : 'Export JSON Backup'}</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={importing}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="size-4 text-primary" />
+              <span>Import JSON Backup</span>
+            </Button>
+          </div>
+
+          {pendingImport && (
+            <div className="space-y-2.5 rounded-2xl border border-warning/40 bg-warning/10 p-3.5">
+              <p className="text-xs font-bold text-foreground">
+                Restore &ldquo;{pendingImport.fileName}&rdquo;?
+              </p>
+              <p className="text-xs text-muted-foreground">
+                This replaces your current local profile, routines, workout logs, and mascot with the backup file.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={importing}
+                  onClick={() => void handleConfirmImport()}
+                >
+                  {importing ? 'Restoring...' : 'Confirm Restore'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={importing}
+                  onClick={() => setPendingImport(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {backupStatus && (
+            <div
+              className={cn(
+                'rounded-xl border px-3 py-2 text-xs font-semibold',
+                backupStatus.kind === 'error'
+                  ? 'border-destructive/40 bg-destructive/15 text-foreground'
+                  : 'border-primary/40 bg-primary/15 text-foreground',
+              )}
+            >
+              {backupStatus.text}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* AI Model Cache Card */}
+      <Card className="border-border/90">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <Cpu className="size-4 text-primary" />
+            <CardTitle className="text-base font-extrabold">
+              Local AI Model Cache
+            </CardTitle>
+          </div>
+          <CardDescription>
+            Quantized on-device LLM weights (~350–500 MB) are cached in your browser after first download. Clear them anytime to reclaim storage.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!confirmClearAI ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                setAiCacheStatus(null);
+                setConfirmClearAI(true);
+              }}
+            >
+              <Trash2 className="size-4 text-destructive" />
+              <span>Clear Cached AI Model</span>
+            </Button>
+          ) : (
+            <div className="space-y-2.5 rounded-2xl border border-destructive/40 bg-destructive/10 p-3.5">
+              <p className="text-xs font-bold text-foreground">
+                Remove cached AI model weights?
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Your workouts and mascot are untouched. If you run Local AI later, weights will re-download.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={clearingAI}
+                  onClick={() => void handleClearAICache()}
+                >
+                  {clearingAI ? 'Clearing...' : 'Confirm Clear'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={clearingAI}
+                  onClick={() => setConfirmClearAI(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {aiCacheStatus && (
+            <div
+              className={cn(
+                'rounded-xl border px-3 py-2 text-xs font-semibold',
+                aiCacheStatus.kind === 'error'
+                  ? 'border-destructive/40 bg-destructive/15 text-foreground'
+                  : 'border-primary/40 bg-primary/15 text-foreground',
+              )}
+            >
+              {aiCacheStatus.text}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default Settings;
