@@ -1,26 +1,26 @@
-import { Wifi, WifiOff } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+// import { Wifi, WifiOff } from 'lucide-react';
+// import { useEffect, useState } from 'react';
+// import { Badge } from '@/components/ui/badge';
 
 export interface TopHeaderProps {
   title: string;
 }
 
 export function TopHeader({ title }: TopHeaderProps) {
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true,
-  );
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+  // const [isOnline, setIsOnline] = useState<boolean>(() =>
+  //   typeof navigator !== 'undefined' ? navigator.onLine : true,
+  // );
+  //
+  // useEffect(() => {
+  //   const handleOnline = () => setIsOnline(true);
+  //   const handleOffline = () => setIsOnline(false);
+  //   window.addEventListener('online', handleOnline);
+  //   window.addEventListener('offline', handleOffline);
+  //   return () => {
+  //     window.removeEventListener('online', handleOnline);
+  //     window.removeEventListener('offline', handleOffline);
+  //   };
+  // }, []);
 
   return (
     <header className="safe-top sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-md">
